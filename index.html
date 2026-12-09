@@ -3,47 +3,52 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>全能大百科 — 雙人／多人知識問答競賽</title>
+  <title>大百科生成 — 題庫建立與管理</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --card: #162033;
-      --card-2: #1e2d47;
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #273549;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #38bdf8;
-      --gold: #facc15;
-      --success: #22c55e;
-      --danger: #ef4444;
+      --primary: #2563eb;
+      --success: #16a34a;
+      --danger: #dc2626;
       --border: rgba(148, 163, 184, 0.22);
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
-      background: radial-gradient(circle at top, #172554 0%, var(--bg) 65%);
+      background: linear-gradient(135deg, #0f172a 0%, #172554 100%);
       color: var(--text);
       min-height: 100vh;
-      font-size: 18px;
+      font-size: 17px;
     }
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 16px 28px;
-      background: rgba(11, 17, 32, 0.88);
+      background: rgba(15, 23, 42, 0.85);
       border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
       gap: 12px;
     }
     .brand {
-      font-size: 1.55rem;
-      font-weight: 900;
+      font-size: 1.5rem;
+      font-weight: 800;
       letter-spacing: 1px;
+    }
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
     }
     .btn {
       border: 1px solid var(--border);
-      background: var(--card-2);
+      background: var(--panel-2);
       color: var(--text);
       padding: 11px 18px;
       border-radius: 10px;
@@ -58,665 +63,596 @@
       transition: 0.18s ease;
     }
     .btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
-    .btn-primary { background: #2563eb; border-color: transparent; }
-    .btn-gold { background: #eab308; color: #0f172a; border-color: transparent; }
-    main {
-      max-width: 1120px;
-      margin: 26px auto;
-      padding: 0 20px 60px;
-    }
-    .panel {
-      background: rgba(22, 32, 51, 0.94);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 28px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.4);
-    }
-    .screen { display: none; }
-    .screen.active { display: block; }
-    .bank-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 12px;
-      margin: 16px 0 24px;
-    }
-    .bank-chip {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 13px 15px;
-      border-radius: 12px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      cursor: pointer;
-      font-size: 1.05rem;
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: transparent; }
+    .btn-success { background: var(--success); border-color: transparent; }
+    .btn-danger { background: var(--danger); border-color: transparent; }
+    .status-pill {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(22, 163, 74, 0.18);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #86efac;
+      font-size: 0.95rem;
       font-weight: 700;
     }
-    .players-setup {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 16px;
-      margin-bottom: 22px;
+    main {
+      max-width: 1080px;
+      margin: 28px auto;
+      padding: 0 20px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
     }
-    .players-setup input {
+    .card {
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    h2 {
+      margin: 0;
+      font-size: 1.45rem;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    label.field-label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 8px;
+      font-size: 1.05rem;
+    }
+    input[type="text"], input[type="password"] {
       width: 100%;
-      padding: 12px 14px;
+      padding: 13px 15px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
       font-size: 1.05rem;
     }
-    .start-btn {
-      width: 100%;
-      padding: 18px;
-      font-size: 1.3rem;
-      font-weight: 900;
-      border-radius: 14px;
-      border: none;
-      background: linear-gradient(90deg, #0284c7, #16a34a);
-      color: #fff;
-      cursor: pointer;
-    }
-    .scoreboard {
+    .subtopics-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 14px;
-      margin-bottom: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
     }
-    .score-card {
+    .subtopic-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 16px;
-      text-align: center;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 1.02rem;
+      user-select: none;
     }
-    .score-val {
-      font-size: 1.7rem;
-      font-weight: 900;
-      color: var(--gold);
-      margin-top: 4px;
+    .subtopic-item input { width: 18px; height: 18px; accent-color: var(--primary); }
+    .count-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 8px;
     }
-    .music-bar-below-scoreboard {
+    .count-option {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 14px;
-      padding: 10px 18px;
-      margin: 0 auto 20px;
-      max-width: 520px;
-      background: rgba(15, 23, 42, 0.85);
+      gap: 10px;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 999px;
-      font-size: 0.98rem;
+      cursor: pointer;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+    .api-fallback-box {
+      margin-top: 18px;
+      padding: 15px 18px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+    }
+    .api-fallback-toggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 1.02rem;
+    }
+    .api-fallback-fields {
+      display: none;
+      margin-top: 12px;
+      gap: 12px;
+      align-items: center;
       flex-wrap: wrap;
     }
-    .music-bar-below-scoreboard input[type="range"] {
-      width: 160px;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-    .question-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
-      margin-bottom: 18px;
-    }
-    .question-text {
-      font-size: 1.45rem;
+    .generate-submit-btn {
+      width: 100%;
+      margin-top: 22px;
+      padding: 18px;
+      font-size: 1.25rem;
+      border-radius: 14px;
+      background: linear-gradient(90deg, #1d4ed8, #15803d);
+      border: none;
+      color: #fff;
       font-weight: 800;
-      line-height: 1.5;
-      margin: 10px 0 20px;
-    }
-    .options-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px;
-    }
-    .option-btn {
-      text-align: left;
-      padding: 16px 18px;
-      border-radius: 12px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-size: 1.12rem;
-      font-weight: 700;
       cursor: pointer;
-      transition: 0.15s ease;
     }
-    .option-btn:hover:not(:disabled) { border-color: var(--accent); background: #263b5e; }
-    .option-btn.correct { background: rgba(34, 197, 94, 0.25); border-color: var(--success); }
-    .option-btn.wrong { background: rgba(239, 68, 68, 0.25); border-color: var(--danger); }
-
-    .award-header {
-      text-align: center;
-      margin-bottom: 24px;
+    .preview-box {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: none;
     }
-    .award-title {
-      font-size: 2.1rem;
-      font-weight: 900;
-      color: var(--gold);
-      margin: 0 0 8px;
-    }
-    .award-columns {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(260px, 1fr));
-      gap: 20px;
-      margin-bottom: 26px;
-    }
-    @media (max-width: 720px) {
-      .award-columns { grid-template-columns: 1fr; }
-    }
-    .award-col {
+    .question-preview-item {
       background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-    }
-    .award-col-title {
-      font-size: 1.35rem;
-      font-weight: 900;
-      text-align: center;
-      padding-bottom: 12px;
-      margin-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-      color: var(--accent);
-    }
-    .award-player-card {
-      background: var(--card-2);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px 16px;
       margin-bottom: 12px;
+    }
+    .catalog-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .catalog-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 1.12rem;
+      padding: 14px 18px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .catalog-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 1.08rem;
       font-weight: 700;
     }
-    .award-actions {
-      display: flex;
+    .catalog-meta {
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 400;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      display: none;
+      align-items: center;
       justify-content: center;
-      gap: 14px;
-      flex-wrap: wrap;
+      z-index: 2000;
+      padding: 16px;
+    }
+    .modal-backdrop.active { display: flex; }
+    .modal-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      width: 100%;
+      max-width: 440px;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
     }
   </style>
 </head>
 <body>
-  <audio id="bgMusic" src="./Two_Coins_Left.mp3" loop preload="auto"></audio>
-  <canvas id="awardFireworksCanvas" style="display:none; position:fixed; inset:0; width:100vw; height:100vh; z-index:999; pointer-events:none;"></canvas>
-
   <header>
-    <div class="brand">🏆 全能大百科</div>
-    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-      <button class="btn" id="toggleMusicBtn" type="button">🎵 背景音樂：播放</button>
-      <a class="btn btn-gold" href="./generator.html">🛠️ 大百科生成</a>
+    <div class="brand">🛠️ 大百科生成</div>
+    <div class="header-actions">
+      <span class="status-pill" id="connStatus">已連線百科資料庫</span>
+      <button class="btn" id="openGasModalBtn" type="button">⚙️ 資料庫連線設定</button>
+      <a class="btn btn-primary" href="./index.html">🎮 前往全能大百科</a>
     </div>
   </header>
 
   <main>
-    <section class="panel screen active" id="setupScreen">
-      <h2 style="margin-top:0;">選擇題庫與參賽者</h2>
-      <div class="bank-grid" id="bankSelectionGrid">
+    <section class="card">
+      <div class="card-header">
+        <h2>🤖 AI 新增題庫</h2>
+        <a class="btn" href="./index.html">↩ 返回主畫面</a>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label class="field-label" for="bankTagInput">題庫標籤（唯一）*</label>
+          <input type="text" id="bankTagInput" placeholder="例如：唯賀、品信良" />
+        </div>
+        <div>
+          <label class="field-label" for="topicInput">搜尋主題名稱 *</label>
+          <input type="text" id="topicInput" placeholder="輸入想出題的主題關鍵字" />
+        </div>
+      </div>
+
+      <div>
+        <label class="field-label">副主題（10 個領域勾選）</label>
+        <div class="subtopics-grid" id="subtopicsContainer"></div>
+      </div>
+
+      <div style="margin-top: 18px;">
+        <label class="field-label">題數選擇</label>
+        <div class="count-group">
+          <label class="count-option"><input type="radio" name="qCount" value="50" checked /> 50 題</label>
+          <label class="count-option"><input type="radio" name="qCount" value="100" /> 100 題</label>
+          <label class="count-option"><input type="radio" name="qCount" value="200" /> 200 題</label>
+        </div>
+      </div>
+
+      <div class="api-fallback-box">
+        <label class="api-fallback-toggle">
+          <input type="checkbox" id="useCustomApiKey" />
+          <span>額度用完時改用／指定新的 Gemini API 金鑰（選填）</span>
+        </label>
+        <div class="api-fallback-fields" id="customApiKeyWrap">
+          <input
+            type="password"
+            id="customApiKeyInput"
+            placeholder="請貼上新的 Gemini API Key（AIza...）"
+            style="flex: 1; min-width: 240px;"
+          />
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.96rem;">
+            <input type="checkbox" id="forceCustomApiKey" />
+            <span>直接改用此金鑰</span>
+          </label>
+        </div>
+      </div>
+
+      <button class="generate-submit-btn" id="generateBtn" type="button">🚀 開始搜尋並生成題庫</button>
+
+      <div class="preview-box" id="previewBox">
+        <div class="card-header">
+          <h3 style="margin:0;">預覽生成題目（共 <span id="previewCount">0</span> 題）</h3>
+          <button class="btn btn-success" id="saveBankBtn" type="button">💾 儲存至題庫</button>
+        </div>
+        <div id="previewList"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>📚 已建立題庫管理</h2>
+        <button class="btn btn-danger" id="deleteSelectedBtn" type="button">🗑️ 刪除勾選題庫</button>
+      </div>
+      <div class="catalog-list" id="catalogList">
         <div style="color: var(--muted);">載入題庫目錄中...</div>
-      </div>
-
-      <div class="players-setup">
-        <div>
-          <label style="display:block; margin-bottom:6px; font-weight:700;">參賽者 1 名稱</label>
-          <input type="text" id="player1Name" value="參賽者 1" />
-        </div>
-        <div>
-          <label style="display:block; margin-bottom:6px; font-weight:700;">參賽者 2 名稱</label>
-          <input type="text" id="player2Name" value="參賽者 2" />
-        </div>
-        <div>
-          <label style="display:block; margin-bottom:6px; font-weight:700;">每回合題數</label>
-          <input type="text" id="roundCountInput" value="10" />
-        </div>
-      </div>
-
-      <button class="start-btn" id="startGameBtn" type="button">🔥 開始競賽</button>
-    </section>
-
-    <section class="panel screen" id="gameScreen">
-      <div class="scoreboard" id="liveScoreboard"></div>
-
-      <div class="music-bar-below-scoreboard">
-        <span>🎶 背景音樂音量</span>
-        <input type="range" id="volumeSlider" min="0" max="1" step="0.02" value="0.5" />
-        <span id="volumePercentText">50%</span>
-      </div>
-
-      <div class="question-box">
-        <div style="display:flex; justify-content:space-between; color:var(--muted); font-size:0.98rem; flex-wrap:wrap; gap:8px;">
-          <span id="progressText">第 1 / 10 題</span>
-          <span id="currentTurnText">目前作答：參賽者 1</span>
-        </div>
-        <div class="question-text" id="questionText">載入題目中...</div>
-        <div class="options-grid" id="optionsGrid"></div>
-      </div>
-
-      <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-        <button class="btn" id="quitToSetupBtn" type="button">↩ 返回設定</button>
-        <button class="btn btn-primary" id="nextQuestionBtn" type="button" style="display:none;">下一題 ➔</button>
-      </div>
-    </section>
-
-    <section class="panel screen" id="awardScreen">
-      <div class="award-header">
-        <h1 class="award-title">🎉 競賽圓滿落幕・頒獎典禮 🎉</h1>
-        <div id="championBanner" style="font-size:1.3rem; font-weight:800;"></div>
-      </div>
-
-      <div class="award-columns">
-        <div class="award-col">
-          <div class="award-col-title">參賽者</div>
-          <div id="awardLeftList"></div>
-        </div>
-        <div class="award-col">
-          <div class="award-col-title">參賽者</div>
-          <div id="awardRightList"></div>
-        </div>
-      </div>
-
-      <div class="award-actions">
-        <button class="btn btn-primary" id="playAgainBtn" type="button">🔁 再玩一次</button>
-        <button class="btn" id="backHomeBtn" type="button">🏠 回到首頁</button>
       </div>
     </section>
   </main>
 
-  <script>
-    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxHR3W6PewbTLhyvb_Nk1rF4leS17swJz-PXISZLZATVbWV8PNx5ai66DhInrBFhT4Zcw/exec';
+  <div class="modal-backdrop" id="verifyModal">
+    <div class="modal-card">
+      <h3 style="margin-top:0;" id="verifyTitle">安全驗證</h3>
+      <p id="verifyQuestion" style="margin-bottom: 12px;"></p>
+      <input type="text" id="verifyAnswerInput" placeholder="請輸入驗證答案" />
+      <div class="modal-actions">
+        <button class="btn" id="verifyCancelBtn" type="button">取消</button>
+        <button class="btn btn-primary" id="verifyConfirmBtn" type="button">確認</button>
+      </div>
+    </div>
+  </div>
 
-    let questionsPool = [];
-    let currentIndex = 0;
-    let turnIndex = 0;
-    let answeredCurrent = false;
-    let players = [
-      { name: '參賽者 1', score: 0 },
-      { name: '參賽者 2', score: 0 }
+  <div class="modal-backdrop" id="gasModal">
+    <div class="modal-card">
+      <h3 style="margin-top:0;">資料庫連線設定（GAS Web App URL）</h3>
+      <input type="text" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+      <div class="modal-actions">
+        <button class="btn" id="gasCancelBtn" type="button">關閉</button>
+        <button class="btn btn-primary" id="gasSaveBtn" type="button">儲存網址</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbz_REPLACE_WITH_YOUR_EXEC_URL/exec';
+    const STORAGE_GAS_KEY = 'CE_GAS_WEB_APP_URL';
+    const STORAGE_FALLBACK_API_KEY = 'CE_FALLBACK_GEMINI_KEY';
+    const SUBTOPICS = [
+      '新聞', '活動', '歷史', '科學', '生活常識',
+      '公益關懷', '文化藝術', '自然生態', '語文素養', '國際視野'
     ];
 
-    const bgMusic = document.getElementById('bgMusic');
-    const volumeSlider = document.getElementById('volumeSlider');
-    const volumePercentText = document.getElementById('volumePercentText');
-    const toggleMusicBtn = document.getElementById('toggleMusicBtn');
+    let verificationConfig = {
+      generate: { question: '安得烈的愛心碼是？', answer: '786' },
+      delete: { question: '程式設計者為？', answer: '小白' }
+    };
+    let generatedQuestions = [];
+    let pendingVerifyAction = null;
 
-    function syncVolume() {
-      const vol = parseFloat(volumeSlider.value);
-      bgMusic.volume = Number.isNaN(vol) ? 0.5 : vol;
-      volumePercentText.textContent = `${Math.round(bgMusic.volume * 100)}%`;
+    function getGasUrl() {
+      const saved = (localStorage.getItem(STORAGE_GAS_KEY) || '').trim();
+      if (saved && saved.startsWith('http')) return saved;
+      return DEFAULT_GAS_URL;
     }
 
-    volumeSlider.addEventListener('input', syncVolume);
-    toggleMusicBtn.addEventListener('click', async () => {
-      syncVolume();
-      if (bgMusic.paused) {
-        try {
-          await bgMusic.play();
-          toggleMusicBtn.textContent = '⏸️ 背景音樂：暫停';
-        } catch (_) {}
-      } else {
-        bgMusic.pause();
-        toggleMusicBtn.textContent = '🎵 背景音樂：播放';
-      }
-    });
-
-    function showScreen(id) {
-      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
-      document.getElementById(id).classList.add('active');
-      if (id !== 'awardScreen') {
-        AwardCelebration.stop();
-      }
+    async function apiGet(params = {}) {
+      const url = new URL(getGasUrl());
+      Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+      const res = await fetch(url.toString(), { method: 'GET' });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || '讀取失敗');
+      return data;
     }
 
-    async function loadCatalog() {
-      const grid = document.getElementById('bankSelectionGrid');
+    async function apiPost(payload) {
+      const res = await fetch(getGasUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || '操作失敗');
+      return data;
+    }
+
+    function renderSubtopics() {
+      const container = document.getElementById('subtopicsContainer');
+      container.innerHTML = SUBTOPICS.map(name => `
+        <label class="subtopic-item">
+          <input type="checkbox" name="subtopic" value="${name}" />
+          <span>${name}</span>
+        </label>
+      `).join('');
+    }
+
+    function getSelectedSubtopics() {
+      return Array.from(document.querySelectorAll('input[name="subtopic"]:checked')).map(el => el.value);
+    }
+
+    function getSelectedCount() {
+      const checked = document.querySelector('input[name="qCount"]:checked');
+      return checked ? parseInt(checked.value, 10) : 50;
+    }
+
+    function openVerifyModal(type, onVerified) {
+      pendingVerifyAction = onVerified;
+      const cfg = verificationConfig[type] || verificationConfig.generate;
+      document.getElementById('verifyTitle').textContent = type === 'delete' ? '刪除題庫安全驗證' : '生成題庫安全驗證';
+      document.getElementById('verifyQuestion').textContent = cfg.question;
+      const input = document.getElementById('verifyAnswerInput');
+      input.value = '';
+      document.getElementById('verifyModal').classList.add('active');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeVerifyModal() {
+      document.getElementById('verifyModal').classList.remove('active');
+      pendingVerifyAction = null;
+    }
+
+    async function loadBootstrap() {
+      const statusEl = document.getElementById('connStatus');
       try {
-        const url = new URL(GAS_WEB_APP_URL);
-        url.searchParams.set('action', 'catalog');
-        const res = await fetch(url.toString());
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.error || '載入失敗');
-        const catalog = data.catalog || [];
-        if (!catalog.length) {
-          grid.innerHTML = '<div style="color:var(--muted);">目前尚無題庫，請先前往「大百科生成」建立題庫。</div>';
-          return;
-        }
-        grid.innerHTML = catalog.map((item, idx) => `
-          <label class="bank-chip">
-            <input type="checkbox" class="game-bank-check" value="${item.tag}" ${idx === 0 ? 'checked' : ''} style="width:18px;height:18px;" />
-            <span>${item.tag}（${item.count}題）</span>
-          </label>
-        `).join('');
+        const data = await apiGet({ action: 'bootstrap' });
+        if (data.verification) verificationConfig = data.verification;
+        renderCatalog(data.catalog || []);
+        statusEl.textContent = '已連線百科資料庫';
       } catch (err) {
-        grid.innerHTML = `<div style="color:#fca5a5;">無法載入題庫：${err.message}</div>`;
+        statusEl.textContent = '資料庫連線異常';
+        document.getElementById('catalogList').innerHTML = `<div style="color:#fca5a5;">載入失敗：${err.message}</div>`;
       }
     }
 
-    function renderScoreboard() {
-      const board = document.getElementById('liveScoreboard');
-      board.innerHTML = players.map((p, idx) => `
-        <div class="score-card" style="${idx === turnIndex ? 'border-color: var(--accent);' : ''}">
-          <div style="font-weight:700;">${p.name}</div>
-          <div class="score-val">${p.score} 分</div>
+    function renderCatalog(list) {
+      const container = document.getElementById('catalogList');
+      if (!list || list.length === 0) {
+        container.innerHTML = '<div style="color: var(--muted);">目前尚無已建立的題庫。</div>';
+        return;
+      }
+      container.innerHTML = list.map(item => `
+        <div class="catalog-row">
+          <label class="catalog-left" style="cursor:pointer;">
+            <input type="checkbox" class="bank-check" value="${item.tag}" style="width:18px;height:18px;" />
+            <span>${item.tag}</span>
+            <span class="catalog-meta">（${item.count} 題｜更新：${item.updatedAt || '-'}）</span>
+          </label>
         </div>
       `).join('');
     }
 
-    function renderQuestion() {
-      answeredCurrent = false;
-      document.getElementById('nextQuestionBtn').style.display = 'none';
-      const q = questionsPool[currentIndex];
-      document.getElementById('progressText').textContent = `第 ${currentIndex + 1} / ${questionsPool.length} 題`;
-      document.getElementById('currentTurnText').textContent = `目前作答：${players[turnIndex].name}`;
-      document.getElementById('questionText').textContent = q.question;
+    async function runGenerateQuestions() {
+      const tag = document.getElementById('bankTagInput').value.trim();
+      const topic = document.getElementById('topicInput').value.trim();
+      const subtopics = getSelectedSubtopics();
+      const count = getSelectedCount();
 
-      const letters = ['A', 'B', 'C', 'D'];
-      const grid = document.getElementById('optionsGrid');
-      grid.innerHTML = q.options.map((opt, idx) => `
-        <button class="option-btn" type="button" data-idx="${idx}">
-          ${letters[idx]}. ${opt}
-        </button>
+      const useCustomChk = document.getElementById('useCustomApiKey');
+      const customInput = document.getElementById('customApiKeyInput');
+      const forceCustomChk = document.getElementById('forceCustomApiKey');
+
+      if (!tag) {
+        alert('請先填寫唯一的「題庫標籤」');
+        return;
+      }
+      if (!topic) {
+        alert('請先填寫「搜尋主題名稱」');
+        return;
+      }
+
+      const customApiKey = useCustomChk.checked ? customInput.value.trim() : '';
+      if (useCustomChk.checked && !customApiKey) {
+        alert('請輸入新的 Gemini API 金鑰，或取消勾選使用新金鑰。');
+        return;
+      }
+      if (customApiKey) {
+        localStorage.setItem(STORAGE_FALLBACK_API_KEY, customApiKey);
+      }
+
+      const btn = document.getElementById('generateBtn');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = `⏳ 正在搜尋並生成 ${count} 題中...`;
+
+      try {
+        const res = await apiPost({
+          action: 'generateQuestions',
+          topic,
+          subtopics,
+          count,
+          customApiKey,
+          forceCustomKey: Boolean(useCustomChk.checked && forceCustomChk.checked && customApiKey)
+        });
+        generatedQuestions = res.questions || [];
+        renderPreview(generatedQuestions);
+        alert(`成功生成 ${generatedQuestions.length} 題！請確認後點擊「儲存至題庫」。`);
+      } catch (err) {
+        alert('生成失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    }
+
+    function renderPreview(questions) {
+      const box = document.getElementById('previewBox');
+      const list = document.getElementById('previewList');
+      document.getElementById('previewCount').textContent = questions.length;
+      list.innerHTML = questions.map((q, idx) => `
+        <div class="question-preview-item">
+          <div style="font-weight:700;margin-bottom:8px;">${idx + 1}. ${q.question}</div>
+          <div>A. ${q.optionA} B. ${q.optionB} C. ${q.optionC} D. ${q.optionD}</div>
+          <div style="color:#86efac;margin-top:6px;font-weight:700;">正確答案：${q.answer}</div>
+        </div>
       `).join('');
-
-      grid.querySelectorAll('.option-btn').forEach(btn => {
-        btn.addEventListener('click', () => handleAnswer(parseInt(btn.dataset.idx, 10), btn));
-      });
-      renderScoreboard();
+      box.style.display = 'block';
     }
 
-    function handleAnswer(chosenIdx, clickedBtn) {
-      if (answeredCurrent) return;
-      answeredCurrent = true;
-      const q = questionsPool[currentIndex];
-      const allBtns = Array.from(document.querySelectorAll('.option-btn'));
-      allBtns.forEach(b => (b.disabled = true));
-
-      if (allBtns[q.answer]) {
-        allBtns[q.answer].classList.add('correct');
+    async function saveGeneratedBank() {
+      const tag = document.getElementById('bankTagInput').value.trim();
+      if (!tag) {
+        alert('請填寫題庫標籤');
+        return;
       }
-      if (chosenIdx === q.answer) {
-        players[turnIndex].score += 10;
-      } else {
-        clickedBtn.classList.add('wrong');
+      if (!generatedQuestions.length) {
+        alert('目前沒有可儲存的題目');
+        return;
       }
-
-      renderScoreboard();
-      document.getElementById('nextQuestionBtn').style.display = 'inline-flex';
-    }
-
-    function finishGameAndAward() {
-      showScreen('awardScreen');
-      const sorted = [...players].sort((a, b) => b.score - a.score);
-      const topScore = sorted[0] ? sorted[0].score : 0;
-      const winners = sorted.filter(p => p.score === topScore).map(p => p.name);
-      document.getElementById('championBanner').textContent = `🏆 榮耀冠軍：${winners.join('、')}（${topScore} 分）`;
-
-      const leftList = document.getElementById('awardLeftList');
-      const rightList = document.getElementById('awardRightList');
-      leftList.innerHTML = '';
-      rightList.innerHTML = '';
-
-      players.forEach((p, idx) => {
-        const cardHtml = `
-          <div class="award-player-card">
-            <span>${p.name}</span>
-            <span style="color:var(--gold);">${p.score} 分</span>
-          </div>
-        `;
-        if (idx % 2 === 0) {
-          leftList.innerHTML += cardHtml;
+      try {
+        await apiPost({ action: 'saveBank', tag, questions: generatedQuestions, overwrite: false });
+        alert(`題庫「${tag}」已儲存！`);
+        await loadBootstrap();
+      } catch (err) {
+        if (String(err.message).includes('已存在')) {
+          if (confirm(`題庫標籤「${tag}」已存在，是否要覆蓋既有題庫？`)) {
+            await apiPost({ action: 'saveBank', tag, questions: generatedQuestions, overwrite: true });
+            alert(`題庫「${tag}」已覆蓋更新！`);
+            await loadBootstrap();
+          }
         } else {
-          rightList.innerHTML += cardHtml;
+          alert('儲存失敗：' + err.message);
         }
-      });
-
-      AwardCelebration.start(15000);
+      }
     }
 
-    const AwardCelebration = (() => {
-      const DURATION_MS = 15000;
-      let audioCtx = null;
-      let stopTimer = null;
-      let spawnIntervalId = null;
-      let rafId = null;
-      let isRunning = false;
-      let particles = [];
-
-      const MARIO_CLEAR_NOTES = [
-        [392.00, 0.12, 0.00], [523.25, 0.12, 0.13], [659.25, 0.12, 0.26],
-        [783.99, 0.14, 0.39], [1046.50, 0.14, 0.54], [1318.51, 0.16, 0.70],
-        [1567.98, 0.32, 0.88], [1318.51, 0.28, 1.24],
-        [415.30, 0.12, 1.65], [523.25, 0.12, 1.78], [622.25, 0.12, 1.91],
-        [830.61, 0.14, 2.04], [1046.50, 0.14, 2.20], [1244.51, 0.16, 2.36],
-        [1661.22, 0.32, 2.54], [1244.51, 0.28, 2.90],
-        [466.16, 0.12, 3.30], [587.33, 0.12, 3.43], [698.46, 0.12, 3.56],
-        [932.33, 0.14, 3.69], [1174.66, 0.14, 3.85], [1396.91, 0.16, 4.01],
-        [1864.66, 0.45, 4.19]
-      ];
-      const PATTERN_LENGTH_SEC = 4.8;
-
-      function getFanfareVolume() {
-        if (bgMusic.muted) return 0;
-        const v = parseFloat(volumeSlider.value);
-        if (!Number.isNaN(v)) return Math.max(0.05, Math.min(0.45, v * 0.4));
-        return 0.25;
+    async function deleteSelectedBanks() {
+      const tags = Array.from(document.querySelectorAll('.bank-check:checked')).map(el => el.value);
+      if (!tags.length) {
+        alert('請先勾選要刪除的題庫');
+        return;
       }
-
-      function playMarioFanfareFor15Sec(durationSec = 15) {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        if (!audioCtx) audioCtx = new AudioCtx();
-        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-
-        const vol = getFanfareVolume();
-        if (vol <= 0) return;
-
-        const startTime = audioCtx.currentTime + 0.03;
-        const endTime = startTime + durationSec;
-
-        for (let loopStart = startTime; loopStart < endTime; loopStart += PATTERN_LENGTH_SEC) {
-          MARIO_CLEAR_NOTES.forEach(([freq, dur, offset]) => {
-            const noteStart = loopStart + offset;
-            if (noteStart >= endTime) return;
-            const actualDur = Math.min(dur, endTime - noteStart);
-            if (actualDur <= 0.02) return;
-
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'square';
-            osc.frequency.setValueAtTime(freq, noteStart);
-
-            gain.gain.setValueAtTime(0.0001, noteStart);
-            gain.gain.exponentialRampToValueAtTime(vol, noteStart + 0.015);
-            gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + actualDur);
-
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start(noteStart);
-            osc.stop(noteStart + actualDur + 0.02);
-          });
-        }
+      if (!confirm(`確定要刪除以下 ${tags.length} 個題庫嗎？\n${tags.join('、')}`)) return;
+      try {
+        const res = await apiPost({ action: 'deleteBanks', tags });
+        alert(`已刪除 ${res.deletedCount || tags.length} 個題庫`);
+        await loadBootstrap();
+      } catch (err) {
+        alert('刪除失敗：' + err.message);
       }
-
-      function createFireworkBurst(width, height) {
-        const colors = ['#ff4757', '#ffa502', '#2ed573', '#1e90ff', '#ff6b81', '#eccc68', '#70a1ff', '#ffffff'];
-        const cx = width * (0.15 + Math.random() * 0.7);
-        const cy = height * (0.15 + Math.random() * 0.45);
-        const color = colors[Math.floor(Math.random() * colors.length)];
-        const count = 45 + Math.floor(Math.random() * 25);
-
-        for (let i = 0; i < count; i++) {
-          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
-          const speed = 2.2 + Math.random() * 5.6;
-          particles.push({
-            x: cx,
-            y: cy,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            alpha: 1,
-            decay: 0.012 + Math.random() * 0.012,
-            radius: 2 + Math.random() * 2.5,
-            color
-          });
-        }
-      }
-
-      function startFireworksFor15Sec(durationMs = DURATION_MS) {
-        const canvas = document.getElementById('awardFireworksCanvas');
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-
-        const resize = () => {
-          canvas.width = window.innerWidth;
-          canvas.height = window.innerHeight;
-        };
-        resize();
-        window.addEventListener('resize', resize);
-        AwardCelebration._resizeHandler = resize;
-
-        canvas.style.display = 'block';
-        particles = [];
-        const deadline = Date.now() + durationMs;
-
-        createFireworkBurst(canvas.width, canvas.height);
-        spawnIntervalId = setInterval(() => {
-          if (Date.now() < deadline) {
-            createFireworkBurst(canvas.width, canvas.height);
-            if (Math.random() > 0.45) createFireworkBurst(canvas.width, canvas.height);
-          }
-        }, 550);
-
-        const render = () => {
-          if (!isRunning) return;
-          ctx.globalCompositeOperation = 'destination-out';
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-          ctx.globalCompositeOperation = 'lighter';
-          particles = particles.filter(p => p.alpha > 0.02);
-
-          particles.forEach(p => {
-            p.x += p.vx;
-            p.y += p.vy;
-            p.vy += 0.06;
-            p.vx *= 0.985;
-            p.alpha -= p.decay;
-
-            ctx.save();
-            ctx.globalAlpha = Math.max(0, p.alpha);
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-            ctx.fillStyle = p.color;
-            ctx.fill();
-            ctx.restore();
-          });
-
-          if (Date.now() < deadline || particles.length > 0) {
-            rafId = requestAnimationFrame(render);
-          } else {
-            stop(resize);
-          }
-        };
-
-        rafId = requestAnimationFrame(render);
-      }
-
-      function stop(resizeHandler) {
-        isRunning = false;
-        if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }
-        if (spawnIntervalId) { clearInterval(spawnIntervalId); spawnIntervalId = null; }
-        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-        const handler = resizeHandler || AwardCelebration._resizeHandler;
-        if (handler) {
-          window.removeEventListener('resize', handler);
-          AwardCelebration._resizeHandler = null;
-        }
-        const canvas = document.getElementById('awardFireworksCanvas');
-        if (canvas) {
-          const ctx = canvas.getContext('2d');
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          canvas.style.display = 'none';
-        }
-      }
-
-      function start(durationMs = DURATION_MS) {
-        stop();
-        isRunning = true;
-        playMarioFanfareFor15Sec(durationMs / 1000);
-        startFireworksFor15Sec(durationMs);
-        stopTimer = setTimeout(() => stop(), durationMs + 150);
-      }
-
-      return { start, stop };
-    })();
+    }
 
     document.addEventListener('DOMContentLoaded', () => {
-      syncVolume();
-      loadCatalog();
+      renderSubtopics();
 
-      document.getElementById('startGameBtn').addEventListener('click', async () => {
-        const selectedTags = Array.from(document.querySelectorAll('.game-bank-check:checked')).map(el => el.value);
-        if (!selectedTags.length) {
-          alert('請至少勾選一個題庫');
+      const useCustomChk = document.getElementById('useCustomApiKey');
+      const customWrap = document.getElementById('customApiKeyWrap');
+      const customInput = document.getElementById('customApiKeyInput');
+      const savedFallbackKey = localStorage.getItem(STORAGE_FALLBACK_API_KEY) || '';
+      if (savedFallbackKey) {
+        customInput.value = savedFallbackKey;
+      }
+      useCustomChk.addEventListener('change', () => {
+        customWrap.style.display = useCustomChk.checked ? 'flex' : 'none';
+      });
+
+      document.getElementById('generateBtn').addEventListener('click', () => {
+        openVerifyModal('generate', runGenerateQuestions);
+      });
+
+      document.getElementById('saveBankBtn').addEventListener('click', saveGeneratedBank);
+
+      document.getElementById('deleteSelectedBtn').addEventListener('click', () => {
+        const tags = Array.from(document.querySelectorAll('.bank-check:checked')).map(el => el.value);
+        if (!tags.length) {
+          alert('請先勾選要刪除的題庫');
           return;
         }
-        const p1 = document.getElementById('player1Name').value.trim() || '參賽者 1';
-        const p2 = document.getElementById('player2Name').value.trim() || '參賽者 2';
-        const desiredCount = Math.max(1, parseInt(document.getElementById('roundCountInput').value, 10) || 10);
+        openVerifyModal('delete', deleteSelectedBanks);
+      });
 
+      document.getElementById('verifyCancelBtn').addEventListener('click', closeVerifyModal);
+      document.getElementById('verifyConfirmBtn').addEventListener('click', async () => {
+        const ans = document.getElementById('verifyAnswerInput').value.trim();
+        const type = document.getElementById('verifyTitle').textContent.includes('刪除') ? 'delete' : 'generate';
+        const fn = pendingVerifyAction;
+        closeVerifyModal();
         try {
-          const url = new URL(GAS_WEB_APP_URL);
-          url.searchParams.set('action', 'questions');
-          url.searchParams.set('tags', selectedTags.join(','));
-          const res = await fetch(url.toString());
-          const data = await res.json();
-          if (!data.ok) throw new Error(data.error || '讀取題目失敗');
-          const list = (data.questions || []).sort(() => Math.random() - 0.5).slice(0, desiredCount);
-          if (!list.length) {
-            alert('所選題庫中沒有可用題目');
+          const res = await apiPost({ action: 'verify', type, answer: ans });
+          if (!res.verified) {
+            alert('驗證答案錯誤，請再試一次。');
             return;
           }
-
-          questionsPool = list;
-          currentIndex = 0;
-          turnIndex = 0;
-          players = [
-            { name: p1, score: 0 },
-            { name: p2, score: 0 }
-          ];
-
-          showScreen('gameScreen');
-          renderQuestion();
+          if (typeof fn === 'function') await fn();
         } catch (err) {
-          alert('啟動競賽失敗：' + err.message);
+          alert('驗證失敗：' + err.message);
         }
       });
 
-      document.getElementById('nextQuestionBtn').addEventListener('click', () => {
-        turnIndex = (turnIndex + 1) % players.length;
-        currentIndex++;
-        if (currentIndex >= questionsPool.length) {
-          finishGameAndAward();
-        } else {
-          renderQuestion();
+      document.getElementById('openGasModalBtn').addEventListener('click', () => {
+        document.getElementById('gasUrlInput').value = getGasUrl();
+        document.getElementById('gasModal').classList.add('active');
+      });
+      document.getElementById('gasCancelBtn').addEventListener('click', () => {
+        document.getElementById('gasModal').classList.remove('active');
+      });
+      document.getElementById('gasSaveBtn').addEventListener('click', async () => {
+        const val = document.getElementById('gasUrlInput').value.trim();
+        if (!val.startsWith('http')) {
+          alert('請輸入有效的 GAS Web App 網址');
+          return;
         }
+        localStorage.setItem(STORAGE_GAS_KEY, val);
+        document.getElementById('gasModal').classList.remove('active');
+        await loadBootstrap();
       });
 
-      document.getElementById('quitToSetupBtn').addEventListener('click', () => showScreen('setupScreen'));
-      document.getElementById('playAgainBtn').addEventListener('click', () => {
-        AwardCelebration.stop();
-        document.getElementById('startGameBtn').click();
-      });
-      document.getElementById('backHomeBtn').addEventListener('click', () => {
-        AwardCelebration.stop();
-        showScreen('setupScreen');
-      });
+      loadBootstrap();
     });
   </script>
 </body>
