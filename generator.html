@@ -6,39 +6,50 @@
   <title>大百科生成 — 題庫建立與管理</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-2: #273549;
-      --text: #f8fafc;
-      --muted: #94a3b8;
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #1e293b;
+      --muted: #64748b;
       --primary: #2563eb;
+      --teal: #0d9488;
       --success: #16a34a;
       --danger: #dc2626;
-      --border: rgba(148, 163, 184, 0.22);
+      --amber: #d97706;
+      --border: #cbd5e1;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
-      background: linear-gradient(135deg, #0f172a 0%, #172554 100%);
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(#cbd5e1 1.5px, transparent 1.5px),
+        radial-gradient(#cbd5e1 1.5px, var(--bg) 1.5px);
+      background-size: 32px 32px;
+      background-position: 0 0, 16px 16px;
       color: var(--text);
       min-height: 100vh;
-      font-size: 17px;
+      font-size: 16px;
     }
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 16px 28px;
-      background: rgba(15, 23, 42, 0.85);
-      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      background: rgba(255, 255, 255, 0.95);
+      border-bottom: 2px solid #bfdbfe;
       flex-wrap: wrap;
       gap: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
     }
     .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
       font-size: 1.5rem;
-      font-weight: 800;
-      letter-spacing: 1px;
+      font-weight: 900;
+      color: #1e3a8a;
     }
     .header-actions {
       display: flex;
@@ -46,62 +57,70 @@
       flex-wrap: wrap;
       align-items: center;
     }
+    .status-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #ecfdf5;
+      border: 2px solid #34d399;
+      color: #065f46;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
     .btn {
-      border: 1px solid var(--border);
-      background: var(--panel-2);
+      border: 2px solid var(--border);
+      background: var(--surface);
       color: var(--text);
-      padding: 11px 18px;
-      border-radius: 10px;
-      font-size: 1rem;
-      font-weight: 700;
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 800;
       cursor: pointer;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: 0.18s ease;
+      transition: all 0.14s ease;
     }
-    .btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+    .btn:hover:not(:disabled) { background: #f1f5f9; transform: translateY(-1px); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); border-color: transparent; }
-    .btn-success { background: var(--success); border-color: transparent; }
-    .btn-danger { background: var(--danger); border-color: transparent; }
-    .status-pill {
-      padding: 8px 14px;
-      border-radius: 999px;
-      background: rgba(22, 163, 74, 0.18);
-      border: 1px solid rgba(34, 197, 94, 0.45);
-      color: #86efac;
-      font-size: 0.95rem;
-      font-weight: 700;
-    }
+    .btn-primary { background: var(--primary); border-color: #1e3a8a; color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+    .btn-success { background: var(--success); border-color: #14532d; color: #ffffff; }
+    .btn-success:hover:not(:disabled) { background: #15803d; }
+    .btn-danger { background: var(--danger); border-color: #7f1d1d; color: #ffffff; }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+
     main {
       max-width: 1080px;
-      margin: 28px auto;
-      padding: 0 20px 60px;
+      margin: 24px auto;
+      padding: 0 18px 56px;
       display: flex;
       flex-direction: column;
-      gap: 28px;
+      gap: 24px;
     }
     .card {
-      background: rgba(30, 41, 59, 0.92);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 26px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      background: rgba(255, 255, 255, 0.96);
+      border: 2px solid #bfdbfe;
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.1), 0 4px 0 rgba(37, 99, 235, 0.2);
     }
     .card-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #e2e8f0;
       gap: 12px;
       flex-wrap: wrap;
     }
     h2 {
       margin: 0;
-      font-size: 1.45rem;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #1e3a8a;
     }
     .form-grid {
       display: grid;
@@ -111,71 +130,81 @@
     }
     label.field-label {
       display: block;
-      font-weight: 700;
+      font-weight: 800;
       margin-bottom: 8px;
-      font-size: 1.05rem;
+      color: #1e293b;
     }
     input[type="text"], input[type="password"] {
       width: 100%;
-      padding: 13px 15px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--surface-alt);
       color: var(--text);
-      font-size: 1.05rem;
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input[type="text"]:focus, input[type="password"]:focus {
+      border-color: var(--primary);
+      background: #ffffff;
     }
     .subtopics-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-      gap: 12px;
-      margin-top: 8px;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 10px;
+      background: var(--surface-alt);
+      padding: 14px;
+      border-radius: 16px;
+      border: 2px solid #e2e8f0;
     }
     .subtopic-item {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 12px 14px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
       cursor: pointer;
-      font-size: 1.02rem;
+      font-weight: 700;
       user-select: none;
     }
-    .subtopic-item input { width: 18px; height: 18px; accent-color: var(--primary); }
+    .subtopic-item input { width: 17px; height: 17px; accent-color: var(--primary); }
     .count-group {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-      margin-top: 8px;
+      gap: 12px;
     }
     .count-option {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      padding: 14px;
-      border-radius: 12px;
-      background: var(--bg);
-      border: 1px solid var(--border);
+      gap: 8px;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--surface-alt);
+      border: 2px solid #cbd5e1;
       cursor: pointer;
-      font-size: 1.1rem;
-      font-weight: 700;
+      font-size: 1.05rem;
+      font-weight: 800;
     }
+    .count-option input { width: 18px; height: 18px; accent-color: var(--primary); }
+
     .api-fallback-box {
       margin-top: 18px;
-      padding: 15px 18px;
-      border-radius: 12px;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid var(--border);
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: #eff6ff;
+      border: 2px solid #93c5fd;
     }
     .api-fallback-toggle {
       display: flex;
       align-items: center;
       gap: 10px;
       cursor: pointer;
-      font-weight: 700;
-      font-size: 1.02rem;
+      font-weight: 800;
+      color: #1e3a8a;
     }
     .api-fallback-fields {
       display: none;
@@ -186,61 +215,66 @@
     }
     .generate-submit-btn {
       width: 100%;
-      margin-top: 22px;
-      padding: 18px;
-      font-size: 1.25rem;
-      border-radius: 14px;
-      background: linear-gradient(90deg, #1d4ed8, #15803d);
-      border: none;
-      color: #fff;
-      font-weight: 800;
+      margin-top: 20px;
+      padding: 15px;
+      font-size: 1.2rem;
+      border-radius: 16px;
+      background: linear-gradient(90deg, #2563eb, #0d9488, #16a34a);
+      border: 2px solid #1e3a8a;
+      color: #ffffff;
+      font-weight: 900;
       cursor: pointer;
+      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.22);
     }
+    .generate-submit-btn:hover:not(:disabled) { filter: brightness(1.06); }
+
     .preview-box {
-      margin-top: 24px;
-      padding-top: 20px;
-      border-top: 1px solid var(--border);
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 2px dashed #cbd5e1;
       display: none;
     }
     .question-preview-item {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      background: var(--surface-alt);
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
       padding: 14px 16px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .catalog-list {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
     .catalog-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 14px 18px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      padding: 12px 16px;
+      background: var(--surface-alt);
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
       gap: 12px;
       flex-wrap: wrap;
     }
     .catalog-left {
       display: flex;
       align-items: center;
-      gap: 12px;
-      font-size: 1.08rem;
-      font-weight: 700;
+      gap: 10px;
+      font-weight: 800;
+      color: #0f172a;
     }
     .catalog-meta {
       color: var(--muted);
-      font-size: 0.95rem;
-      font-weight: 400;
+      font-size: 0.9rem;
+      font-weight: 600;
     }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.68);
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(3px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -249,12 +283,13 @@
     }
     .modal-backdrop.active { display: flex; }
     .modal-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
+      background: #ffffff;
+      border: 2px solid #93c5fd;
+      border-radius: 20px;
       padding: 24px;
       width: 100%;
       max-width: 440px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
     }
     .modal-actions {
       display: flex;
@@ -266,9 +301,12 @@
 </head>
 <body>
   <header>
-    <div class="brand">🛠️ 大百科生成</div>
+    <div class="brand">
+      <span>🛠️</span>
+      <span>大百科生成</span>
+    </div>
     <div class="header-actions">
-      <span class="status-pill" id="connStatus">已連線百科資料庫</span>
+      <span class="status-pill" id="connStatus">🔗 已連線百科資料庫</span>
       <button class="btn" id="openGasModalBtn" type="button">⚙️ 資料庫連線設定</button>
       <a class="btn btn-primary" href="./index.html">🎮 前往全能大百科</a>
     </div>
@@ -278,7 +316,7 @@
     <section class="card">
       <div class="card-header">
         <h2>🤖 AI 新增題庫</h2>
-        <a class="btn" href="./index.html">↩ 返回主畫面</a>
+        <a class="btn" href="./index.html">← 返回主畫面</a>
       </div>
 
       <div class="form-grid">
@@ -292,12 +330,12 @@
         </div>
       </div>
 
-      <div>
+      <div style="margin-bottom: 18px;">
         <label class="field-label">副主題（10 個領域勾選）</label>
         <div class="subtopics-grid" id="subtopicsContainer"></div>
       </div>
 
-      <div style="margin-top: 18px;">
+      <div>
         <label class="field-label">題數選擇</label>
         <div class="count-group">
           <label class="count-option"><input type="radio" name="qCount" value="50" checked /> 50 題</label>
@@ -318,7 +356,7 @@
             placeholder="請貼上新的 Gemini API Key（AIza...）"
             style="flex: 1; min-width: 240px;"
           />
-          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.96rem;">
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.95rem; font-weight: 700;">
             <input type="checkbox" id="forceCustomApiKey" />
             <span>直接改用此金鑰</span>
           </label>
@@ -329,7 +367,7 @@
 
       <div class="preview-box" id="previewBox">
         <div class="card-header">
-          <h3 style="margin:0;">預覽生成題目（共 <span id="previewCount">0</span> 題）</h3>
+          <h2 style="margin:0;">預覽生成題目（共 <span id="previewCount">0</span> 題）</h2>
           <button class="btn btn-success" id="saveBankBtn" type="button">💾 儲存至題庫</button>
         </div>
         <div id="previewList"></div>
@@ -342,15 +380,15 @@
         <button class="btn btn-danger" id="deleteSelectedBtn" type="button">🗑️ 刪除勾選題庫</button>
       </div>
       <div class="catalog-list" id="catalogList">
-        <div style="color: var(--muted);">載入題庫目錄中...</div>
+        <div style="color: var(--muted); font-weight: 700;">載入題庫目錄中...</div>
       </div>
     </section>
   </main>
 
   <div class="modal-backdrop" id="verifyModal">
     <div class="modal-card">
-      <h3 style="margin-top:0;" id="verifyTitle">安全驗證</h3>
-      <p id="verifyQuestion" style="margin-bottom: 12px;"></p>
+      <h3 style="margin-top:0; color:#1e3a8a;" id="verifyTitle">安全驗證</h3>
+      <p id="verifyQuestion" style="margin-bottom: 12px; font-weight: 700;"></p>
       <input type="text" id="verifyAnswerInput" placeholder="請輸入驗證答案" />
       <div class="modal-actions">
         <button class="btn" id="verifyCancelBtn" type="button">取消</button>
@@ -361,7 +399,7 @@
 
   <div class="modal-backdrop" id="gasModal">
     <div class="modal-card">
-      <h3 style="margin-top:0;">資料庫連線設定（GAS Web App URL）</h3>
+      <h3 style="margin-top:0; color:#1e3a8a;">資料庫連線設定（GAS Web App URL）</h3>
       <input type="text" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
       <div class="modal-actions">
         <button class="btn" id="gasCancelBtn" type="button">關閉</button>
@@ -453,17 +491,17 @@
         const data = await apiGet({ action: 'bootstrap' });
         if (data.verification) verificationConfig = data.verification;
         renderCatalog(data.catalog || []);
-        statusEl.textContent = '已連線百科資料庫';
+        statusEl.textContent = '🔗 已連線百科資料庫';
       } catch (err) {
-        statusEl.textContent = '資料庫連線異常';
-        document.getElementById('catalogList').innerHTML = `<div style="color:#fca5a5;">載入失敗：${err.message}</div>`;
+        statusEl.textContent = '⚠️ 資料庫連線異常';
+        document.getElementById('catalogList').innerHTML = `<div style="color:#b91c1c;font-weight:700;">載入失敗：${err.message}</div>`;
       }
     }
 
     function renderCatalog(list) {
       const container = document.getElementById('catalogList');
       if (!list || list.length === 0) {
-        container.innerHTML = '<div style="color: var(--muted);">目前尚無已建立的題庫。</div>';
+        container.innerHTML = '<div style="color: var(--muted); font-weight: 700;">目前尚無已建立的題庫。</div>';
         return;
       }
       container.innerHTML = list.map(item => `
@@ -536,9 +574,9 @@
       document.getElementById('previewCount').textContent = questions.length;
       list.innerHTML = questions.map((q, idx) => `
         <div class="question-preview-item">
-          <div style="font-weight:700;margin-bottom:8px;">${idx + 1}. ${q.question}</div>
-          <div>A. ${q.optionA} B. ${q.optionB} C. ${q.optionC} D. ${q.optionD}</div>
-          <div style="color:#86efac;margin-top:6px;font-weight:700;">正確答案：${q.answer}</div>
+          <div style="font-weight:800;margin-bottom:6px;color:#0f172a;">${idx + 1}. ${q.question}</div>
+          <div style="color:#334155;">A. ${q.optionA} B. ${q.optionB} C. ${q.optionC} D. ${q.optionD}</div>
+          <div style="color:#15803d;margin-top:6px;font-weight:800;">正確答案：${q.answer}</div>
         </div>
       `).join('');
       box.style.display = 'block';
