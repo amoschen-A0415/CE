@@ -16,7 +16,6 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between">
 
-    <!-- 頂部導覽 -->
     <header class="bg-white border-b-2 border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
         <div class="flex items-center gap-3">
             <span class="text-3xl">🛠️</span>
@@ -32,7 +31,7 @@
             <button onclick="openGasModal()" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 cursor-pointer">
                 ⚙️ 資料庫網址
             </button>
-            <a href="index.html" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-300">
+            <a href="Index.html" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-300">
                 🎮 前往全能大百科
             </a>
         </div>
@@ -73,7 +72,7 @@
                     <div>
                         <span class="text-4xl block mb-3">🤖</span>
                         <h3 class="text-xl font-black text-blue-900">AI 新增題庫</h3>
-                        <p class="text-sm text-slate-600 mt-1">以主題與 10 個副主題為主軸搜尋資料（官網 → 政府網站 → 維基百科及其他），題目不放主題／副主題字樣。</p>
+                        <p class="text-sm text-slate-600 mt-1">由後端代為搜尋與出題（官網 → 政府網站 → 維基百科及其他），題目不放主題／副主題字樣。</p>
                     </div>
                     <span class="text-sm font-black text-blue-700">開始生成 →</span>
                 </button>
@@ -120,13 +119,11 @@
                 </div>
             </div>
 
-            <!-- 10 個副主題勾選 -->
             <div>
                 <div class="text-sm font-black text-slate-800 mb-2">副主題（提供 10 個副主題供勾選，作為搜尋方向主軸）</div>
                 <div id="subtopic-checkbox-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 bg-slate-50 p-4 rounded-2xl border border-slate-200"></div>
             </div>
 
-            <!-- 題數勾選：50、100、200 -->
             <div>
                 <div class="text-sm font-black text-slate-800 mb-2">題數（勾選）</div>
                 <div class="flex flex-wrap gap-4 bg-blue-50/70 p-3.5 rounded-2xl border border-blue-200">
@@ -142,20 +139,14 @@
                 </div>
             </div>
 
-            <!-- 搜尋來源優先級說明與 Gemini API Key -->
-            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
-                <div class="text-xs font-black text-teal-800">
-                    🔍 搜尋來源優先順序：1. 官方網站 → 2. 政府網站 → 3. 維基百科及其他類別（題目正文不放入主題或副主題名稱）
-                </div>
-                <input type="password" id="ai-gemini-key" placeholder="建議填入 Gemini API Key 以啟用網路搜尋出題（留空則使用不帶標籤之本地備援題庫）"
-                    class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white focus:border-blue-600 outline-none">
+            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs font-black text-teal-800">
+                🔒 API Key 已由後端 Apps Script 安全保管；搜尋優先順序：1. 官方網站 → 2. 政府網站 → 3. 維基百科及其他類別（題目正文不放入主題或副主題名稱）。
             </div>
 
             <button id="btn-generate-ai" onclick="handleGenerateQuestions()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-blue-600 via-teal-600 to-emerald-600 text-white font-black text-xl hover:brightness-110 cursor-pointer">
                 ⚡ 生成題庫
             </button>
 
-            <!-- 生成後操作區：題庫一覽、直接使用、匯出修改 -->
             <div id="ai-generated-panel" class="hidden space-y-4 pt-4 border-t-2 border-slate-200">
                 <div class="flex flex-wrap items-center justify-between gap-3 bg-amber-50 border-2 border-amber-300 p-4 rounded-2xl">
                     <div>
@@ -172,7 +163,6 @@
                     </div>
                 </div>
 
-                <!-- 題庫一覽（可編輯） -->
                 <div class="space-y-2">
                     <h3 class="text-lg font-black text-slate-900">📋 題庫一覽（可直接編輯題目、選項與正確答案 A/B/C/D）</h3>
                     <div id="generated-questions-editor" class="space-y-3 max-h-[480px] overflow-y-auto pr-1"></div>
@@ -258,7 +248,6 @@
         大百科生成前台｜統一欄位：題目、選項A、選項B、選項C、選項D、正確答案
     </footer>
 
-    <!-- GAS 網址設定 Modal -->
     <div id="gas-url-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl border-2 border-blue-300 max-w-xl w-full p-6 space-y-4 shadow-2xl">
             <h3 class="text-xl font-black text-blue-900">🔗 百科資料庫 Apps Script 網址</h3>
@@ -404,19 +393,26 @@
             const checkedSubs = Array.from(document.querySelectorAll('.subtopic-cb:checked')).map(cb => cb.value);
             const activeSubs = checkedSubs.length > 0 ? checkedSubs : ['綜合知識'];
             const count = parseInt(document.querySelector('input[name="ai-q-count"]:checked').value, 10);
-            const apiKey = document.getElementById('ai-gemini-key').value.trim();
 
             const btn = document.getElementById('btn-generate-ai');
             btn.disabled = true;
-            btn.innerText = `⏳ 正在搜尋並生成 ${count} 題中...`;
+            btn.innerText = `⏳ 後端正在搜尋並生成 ${count} 題中...`;
 
             try {
-                if (apiKey) {
-                    generatedQuestions = await generateWithGeminiSearch(apiKey, topic, activeSubs, count);
-                } else {
-                    generatedQuestions = generateCleanFallbackQuestions(count);
+                const res = await fetch(getGasUrl(), {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        action: 'generateQuestions',
+                        topic: topic,
+                        subtopics: activeSubs,
+                        count: count
+                    })
+                });
+                const data = await res.json();
+                if (!data.ok) {
+                    throw new Error(data.error || '後端生成題庫失敗');
                 }
-
+                generatedQuestions = Array.isArray(data.questions) ? data.questions : [];
                 document.getElementById('generated-count-label').innerText = generatedQuestions.length;
                 document.getElementById('ai-generated-panel').classList.remove('hidden');
                 renderGeneratedEditor();
@@ -426,107 +422,6 @@
                 btn.disabled = false;
                 btn.innerText = '⚡ 生成題庫';
             }
-        }
-
-        // 備援出題：不把主題與副主題放入題目文字中
-        function generateCleanFallbackQuestions(count) {
-            const bank = [
-                {
-                    question: '下列哪一項最符合團隊合作與互相支援的精神？',
-                    optionA: '主動分工並傾聽他人建議',
-                    optionB: '遇到困難只責怪隊友',
-                    optionC: '獨自隱瞞重要進度',
-                    optionD: '忽視共同目標自行行事',
-                    answer: 'A'
-                },
-                {
-                    question: '在閱讀新聞或網路資訊時，最值得優先培養的習慣是什麼？',
-                    optionA: '核對來源與查證事實依據',
-                    optionB: '看到標題就立即轉傳',
-                    optionC: '只相信與自己想法相同的說法',
-                    optionD: '忽略發布時間與出處',
-                    answer: 'A'
-                },
-                {
-                    question: '面對突發狀況或挑戰時，哪一種應對方式較為妥當？',
-                    optionA: '冷靜評估現況並尋求適當協助',
-                    optionB: '驚慌失措且拒絕任何幫忙',
-                    optionC: '隨意猜測並盲目行動',
-                    optionD: '將責任全部推給他人',
-                    answer: 'A'
-                },
-                {
-                    question: '下列哪一項做法有助於珍惜資源並減少浪費？',
-                    optionA: '按實際需求規劃與使用物品',
-                    optionB: '一次拿取過量卻未使用',
-                    optionC: '將堪用物品隨意丟棄',
-                    optionD: '不分類直接混合處理',
-                    answer: 'A'
-                }
-            ];
-            const list = [];
-            for (let i = 0; i < count; i++) {
-                list.push({ ...bank[i % bank.length] });
-            }
-            return list;
-        }
-
-        // 以主題與副主題為主軸搜尋，優先順序：1. 官網 -> 2. 政府網站 -> 3. 維基百科及其他；題目正文不包含主題與副主題字樣
-        async function generateWithGeminiSearch(apiKey, topic, subtopics, count) {
-            const batchSize = 25;
-            const batches = Math.ceil(count / batchSize);
-            const all = [];
-
-            for (let b = 0; b < batches; b++) {
-                const needed = Math.min(batchSize, count - all.length);
-                const prompt = `請以「${topic}」為主軸，並結合「${subtopics.join('、')}」作為研究方向，使用 Google 搜尋查證事實後出 ${needed} 道繁體中文四選一選擇題。
-
-資料來源優先順序：
-1. 第一優先：官方網站（official website）
-2. 第二優先：政府網站（.gov / 政府機關公開資訊）
-3. 第三優先：維基百科（Wikipedia）及其他可信類別
-
-嚴格出題規範：
-- 題目（question）文字中「絕對不要」出現「${topic}」或任何副主題名稱（${subtopics.join('、')}）等標籤字眼，請直接以自然問句提問。
-- 嚴格以 JSON 陣列格式回傳，每筆物件包含：
-  {"question":"題目","optionA":"選項A","optionB":"選項B","optionC":"選項C","optionD":"選項D","answer":"A"}
-- answer 只能是 "A"、"B"、"C" 或 "D" 之一。不要加入 Markdown 說明文字。`;
-
-                const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: prompt }] }],
-                        tools: [{ google_search: {} }]
-                    })
-                });
-                const json = await resp.json();
-                if (json.error) {
-                    throw new Error(json.error.message || 'Gemini API 呼叫失敗');
-                }
-                const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
-                const cleaned = rawText.replace(/```json|```/gi, '').trim();
-                const match = cleaned.match(/\[[\s\S]*\]/);
-                const parsed = JSON.parse(match ? match[0] : cleaned);
-
-                if (Array.isArray(parsed)) {
-                    parsed.forEach(item => {
-                        if (item && item.question && item.optionA && item.optionB && item.optionC && item.optionD) {
-                            all.push({
-                                question: String(item.question).trim(),
-                                optionA: String(item.optionA).trim(),
-                                optionB: String(item.optionB).trim(),
-                                optionC: String(item.optionC).trim(),
-                                optionD: String(item.optionD).trim(),
-                                answer: ['A', 'B', 'C', 'D'].includes(String(item.answer).toUpperCase()) ? String(item.answer).toUpperCase() : 'A'
-                            });
-                        }
-                    });
-                }
-            }
-
-            if (all.length === 0) throw new Error('AI 未回傳有效題目');
-            return all.slice(0, count);
         }
 
         function renderGeneratedEditor() {
