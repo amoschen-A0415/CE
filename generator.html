@@ -26,13 +26,13 @@
             </div>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
-            <span id="gen-db-status" class="px-3 py-1 rounded-full text-xs font-black bg-amber-50 border border-amber-300 text-amber-800">
-                💡 尚未設定資料庫網址
+            <span id="gen-db-status" class="px-3 py-1 rounded-full text-xs font-black bg-emerald-50 border border-emerald-300 text-emerald-800">
+                🔗 已連結百科資料庫
             </span>
             <button onclick="openGasModal()" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 cursor-pointer">
                 ⚙️ 資料庫網址
             </button>
-            <a href="index.html" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-300">
+            <a href="Index.html" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-300">
                 🎮 前往全能大百科
             </a>
         </div>
@@ -73,7 +73,7 @@
                     <div>
                         <span class="text-4xl block mb-3">🤖</span>
                         <h3 class="text-xl font-black text-blue-900">AI 新增題庫</h3>
-                        <p class="text-sm text-slate-600 mt-1">填寫唯一標籤與主題、勾選 10 個副主題與題數（50/100/200），生成後可檢視編輯、匯出或直接存入資料庫。</p>
+                        <p class="text-sm text-slate-600 mt-1">以主題與 10 個副主題為主軸搜尋資料（官網 → 政府網站 → 維基百科及其他），題目不放主題／副主題字樣。</p>
                     </div>
                     <span class="text-sm font-black text-blue-700">開始生成 →</span>
                 </button>
@@ -114,7 +114,7 @@
                         class="w-full border-2 border-slate-300 rounded-xl p-3 font-bold focus:border-blue-600 outline-none">
                 </div>
                 <div>
-                    <label for="ai-topic" class="block text-sm font-black text-slate-800 mb-1">主題 *</label>
+                    <label for="ai-topic" class="block text-sm font-black text-slate-800 mb-1">主題（作為搜尋主軸，不寫入題目文字）*</label>
                     <input type="text" id="ai-topic" placeholder="例：安得烈慈善協會、國小3~6年級"
                         class="w-full border-2 border-slate-300 rounded-xl p-3 font-bold focus:border-blue-600 outline-none">
                 </div>
@@ -122,7 +122,7 @@
 
             <!-- 10 個副主題勾選 -->
             <div>
-                <div class="text-sm font-black text-slate-800 mb-2">副主題（提供 10 個副主題供勾選）</div>
+                <div class="text-sm font-black text-slate-800 mb-2">副主題（提供 10 個副主題供勾選，作為搜尋方向主軸）</div>
                 <div id="subtopic-checkbox-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 bg-slate-50 p-4 rounded-2xl border border-slate-200"></div>
             </div>
 
@@ -142,12 +142,12 @@
                 </div>
             </div>
 
-            <!-- 選填外部 LLM API Key（若未填則使用內建智慧題庫生成器） -->
+            <!-- 搜尋來源優先級說明與 Gemini API Key -->
             <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-xs font-black text-slate-700">進階：可選填 Gemini API Key 呼叫真實模型，或留空直接使用內建智慧出題引擎</span>
+                <div class="text-xs font-black text-teal-800">
+                    🔍 搜尋來源優先順序：1. 官方網站 → 2. 政府網站 → 3. 維基百科及其他類別（題目正文不放入主題或副主題名稱）
                 </div>
-                <input type="password" id="ai-gemini-key" placeholder="選填：貼上 Gemini API Key（留空則使用內建智慧出題引擎）"
+                <input type="password" id="ai-gemini-key" placeholder="建議填入 Gemini API Key 以啟用網路搜尋出題（留空則使用不帶標籤之本地備援題庫）"
                     class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white focus:border-blue-600 outline-none">
             </div>
 
@@ -261,7 +261,7 @@
     <!-- GAS 網址設定 Modal -->
     <div id="gas-url-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl border-2 border-blue-300 max-w-xl w-full p-6 space-y-4 shadow-2xl">
-            <h3 class="text-xl font-black text-blue-900">🔗 設定「百科資料庫」Apps Script 網址</h3>
+            <h3 class="text-xl font-black text-blue-900">🔗 百科資料庫 Apps Script 網址</h3>
             <input type="url" id="modal-gas-url" placeholder="https://script.google.com/macros/s/xxxxx/exec"
                 class="w-full border-2 border-slate-300 rounded-xl p-3 text-sm font-bold focus:border-blue-600 outline-none">
             <div class="flex justify-end gap-2">
@@ -273,6 +273,8 @@
 
     <script>
         const STORAGE_KEY_GAS_URL = 'omnipedia_gas_url';
+        const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxHR3W6PewbTLhyvb_Nk1rF4leS17swJz-PXISZLZATVbWV8PNx5ai66DhInrBFhT4Zcw/exec';
+
         const SUBTOPICS_10 = [
             '新聞', '活動', '歷史', '科學', '生活常識',
             '公益關懷', '文化藝術', '自然生態', '語文素養', '國際視野'
@@ -295,7 +297,8 @@
         };
 
         function getGasUrl() {
-            return (localStorage.getItem(STORAGE_KEY_GAS_URL) || '').trim();
+            const saved = (localStorage.getItem(STORAGE_KEY_GAS_URL) || '').trim();
+            return saved || DEFAULT_GAS_URL;
         }
 
         function updateGenStatusBadge(text, ok = false) {
@@ -307,11 +310,8 @@
                     : 'px-3 py-1 rounded-full text-xs font-black bg-amber-50 border border-amber-300 text-amber-800';
                 return;
             }
-            const u = getGasUrl();
-            el.innerText = u ? '🔗 已連結百科資料庫' : '💡 未設網址（使用預設驗證/本機測試）';
-            el.className = u
-                ? 'px-3 py-1 rounded-full text-xs font-black bg-emerald-50 border border-emerald-300 text-emerald-800'
-                : 'px-3 py-1 rounded-full text-xs font-black bg-amber-50 border border-amber-300 text-amber-800';
+            el.innerText = '🔗 已連結百科資料庫';
+            el.className = 'px-3 py-1 rounded-full text-xs font-black bg-emerald-50 border border-emerald-300 text-emerald-800';
         }
 
         function openGasModal() {
@@ -324,7 +324,7 @@
         }
 
         function saveGasUrl() {
-            const val = document.getElementById('modal-gas-url').value.trim();
+            const val = document.getElementById('modal-gas-url').value.trim() || DEFAULT_GAS_URL;
             localStorage.setItem(STORAGE_KEY_GAS_URL, val);
             closeGasModal();
             updateGenStatusBadge();
@@ -333,14 +333,6 @@
 
         async function loadVerificationFromSheet() {
             const url = getGasUrl();
-            if (!url) {
-                verificationConfig = { ...FALLBACK_VERIFICATION };
-                document.getElementById('verify-entry-question').innerText = verificationConfig.generate.question;
-                document.getElementById('verify-delete-question').innerText = verificationConfig.delete.question;
-                document.getElementById('verify-entry-source').innerText = '目前使用預設驗證題目（設定資料庫網址後將改讀「資訊」分頁）';
-                return;
-            }
-
             try {
                 const res = await fetch(`${url}?action=info`);
                 const data = await res.json();
@@ -416,13 +408,13 @@
 
             const btn = document.getElementById('btn-generate-ai');
             btn.disabled = true;
-            btn.innerText = `⏳ 正在生成 ${count} 題中...`;
+            btn.innerText = `⏳ 正在搜尋並生成 ${count} 題中...`;
 
             try {
                 if (apiKey) {
-                    generatedQuestions = await generateWithGeminiApi(apiKey, topic, activeSubs, count);
+                    generatedQuestions = await generateWithGeminiSearch(apiKey, topic, activeSubs, count);
                 } else {
-                    generatedQuestions = generateSmartLocalQuestions(topic, activeSubs, count);
+                    generatedQuestions = generateCleanFallbackQuestions(count);
                 }
 
                 document.getElementById('generated-count-label').innerText = generatedQuestions.length;
@@ -436,74 +428,87 @@
             }
         }
 
-        function generateSmartLocalQuestions(topic, subtopics, count) {
-            const templates = [
-                (t, s, n) => ({
-                    question: `【${t}・${s}】關於「${s}」的核心概念，下列哪一項敘述最貼切？（第 ${n} 題）`,
-                    optionA: `結合${t}精神，落實${s}的實際行動`,
-                    optionB: `忽略${s}重點，隨意處理相關事務`,
-                    optionC: `僅憑猜測而不查證${s}資訊`,
-                    optionD: `與${s}完全無關的錯誤做法`,
+        // 備援出題：不把主題與副主題放入題目文字中
+        function generateCleanFallbackQuestions(count) {
+            const bank = [
+                {
+                    question: '下列哪一項最符合團隊合作與互相支援的精神？',
+                    optionA: '主動分工並傾聽他人建議',
+                    optionB: '遇到困難只責怪隊友',
+                    optionC: '獨自隱瞞重要進度',
+                    optionD: '忽視共同目標自行行事',
                     answer: 'A'
-                }),
-                (t, s, n) => ({
-                    question: `【${t}・${s}】在參與與「${t}」相關的「${s}」情境時，最適合的做法是？（第 ${n} 題）`,
-                    optionA: `事先了解規則並與夥伴互相合作`,
-                    optionB: `不聽說明就擅自行動`,
-                    optionC: `遇到困難立刻放棄且不求助`,
-                    optionD: `只重視形式而忽略實際意義`,
-                    answer: 'B'
-                }),
-                (t, s, n) => ({
-                    question: `【${t}・${s}】下列哪一項最能展現「${s}」對「${t}」帶來的正向影響？（第 ${n} 題）`,
-                    optionA: `讓更多人認識${t}並凝聚善意`,
-                    optionB: `增加不必要的浪費與負擔`,
-                    optionC: `降低彼此溝通與理解的機會`,
-                    optionD: `使原有工作進度停滯不前`,
+                },
+                {
+                    question: '在閱讀新聞或網路資訊時，最值得優先培養的習慣是什麼？',
+                    optionA: '核對來源與查證事實依據',
+                    optionB: '看到標題就立即轉傳',
+                    optionC: '只相信與自己想法相同的說法',
+                    optionD: '忽略發布時間與出處',
                     answer: 'A'
-                }),
-                (t, s, n) => ({
-                    question: `【${t}・${s}】當我們整理「${s}」資料並分享給大家時，最需要注意什麼？（第 ${n} 題）`,
-                    optionA: `內容清楚正確且尊重他人權益`,
-                    optionB: `刻意隱藏重要資訊`,
-                    optionC: `使用難以辨識的錯別字`,
-                    optionD: `不標示重點也不核對正確性`,
-                    answer: 'C'
-                })
+                },
+                {
+                    question: '面對突發狀況或挑戰時，哪一種應對方式較為妥當？',
+                    optionA: '冷靜評估現況並尋求適當協助',
+                    optionB: '驚慌失措且拒絕任何幫忙',
+                    optionC: '隨意猜測並盲目行動',
+                    optionD: '將責任全部推給他人',
+                    answer: 'A'
+                },
+                {
+                    question: '下列哪一項做法有助於珍惜資源並減少浪費？',
+                    optionA: '按實際需求規劃與使用物品',
+                    optionB: '一次拿取過量卻未使用',
+                    optionC: '將堪用物品隨意丟棄',
+                    optionD: '不分類直接混合處理',
+                    answer: 'A'
+                }
             ];
-
             const list = [];
             for (let i = 0; i < count; i++) {
-                const sub = subtopics[i % subtopics.length];
-                const fn = templates[i % templates.length];
-                list.push(fn(topic, sub, i + 1));
+                list.push({ ...bank[i % bank.length] });
             }
             return list;
         }
 
-        async function generateWithGeminiApi(apiKey, topic, subtopics, count) {
+        // 以主題與副主題為主軸搜尋，優先順序：1. 官網 -> 2. 政府網站 -> 3. 維基百科及其他；題目正文不包含主題與副主題字樣
+        async function generateWithGeminiSearch(apiKey, topic, subtopics, count) {
             const batchSize = 25;
             const batches = Math.ceil(count / batchSize);
             const all = [];
 
             for (let b = 0; b < batches; b++) {
                 const needed = Math.min(batchSize, count - all.length);
-                const prompt = `請針對主題「${topic}」與副主題「${subtopics.join('、')}」，生成 ${needed} 道繁體中文四選一選擇題。
-請嚴格以 JSON 陣列格式回傳，每筆物件包含：
-{"question":"題目","optionA":"選項A","optionB":"選項B","optionC":"選項C","optionD":"選項D","answer":"A"}
-其中 answer 只能是 "A"、"B"、"C" 或 "D" 之一。不要加入 Markdown 說明文字。`;
+                const prompt = `請以「${topic}」為主軸，並結合「${subtopics.join('、')}」作為研究方向，使用 Google 搜尋查證事實後出 ${needed} 道繁體中文四選一選擇題。
+
+資料來源優先順序：
+1. 第一優先：官方網站（official website）
+2. 第二優先：政府網站（.gov / 政府機關公開資訊）
+3. 第三優先：維基百科（Wikipedia）及其他可信類別
+
+嚴格出題規範：
+- 題目（question）文字中「絕對不要」出現「${topic}」或任何副主題名稱（${subtopics.join('、')}）等標籤字眼，請直接以自然問句提問。
+- 嚴格以 JSON 陣列格式回傳，每筆物件包含：
+  {"question":"題目","optionA":"選項A","optionB":"選項B","optionC":"選項C","optionD":"選項D","answer":"A"}
+- answer 只能是 "A"、"B"、"C" 或 "D" 之一。不要加入 Markdown 說明文字。`;
 
                 const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        contents: [{ parts: [{ text: prompt }] }]
+                        contents: [{ parts: [{ text: prompt }] }],
+                        tools: [{ google_search: {} }]
                     })
                 });
                 const json = await resp.json();
+                if (json.error) {
+                    throw new Error(json.error.message || 'Gemini API 呼叫失敗');
+                }
                 const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
                 const cleaned = rawText.replace(/```json|```/gi, '').trim();
-                const parsed = JSON.parse(cleaned);
+                const match = cleaned.match(/\[[\s\S]*\]/);
+                const parsed = JSON.parse(match ? match[0] : cleaned);
+
                 if (Array.isArray(parsed)) {
                     parsed.forEach(item => {
                         if (item && item.question && item.optionA && item.optionB && item.optionC && item.optionD) {
@@ -565,11 +570,11 @@
         function downloadTemplateCsv() {
             const sample = [
                 {
-                    question: '範例題目：安得烈的愛心碼是？',
-                    optionA: '786',
-                    optionB: '100',
-                    optionC: '200',
-                    optionD: '999',
+                    question: '範例題目：愛心碼 786 是代表哪一個慈善團體？',
+                    optionA: '社團法人中華安得烈慈善協會',
+                    optionB: '台灣血液基金會',
+                    optionC: '陽光社會福利基金會',
+                    optionD: '伊甸社會福利基金會',
                     answer: 'A'
                 }
             ];
@@ -605,10 +610,6 @@
             if (generatedQuestions.length === 0) return alert('目前沒有可儲存的題目！');
 
             const url = getGasUrl();
-            if (!url) {
-                return alert('尚未設定「百科資料庫」Apps Script 網址，請先點選右上角「資料庫網址」設定！');
-            }
-
             const btn = document.getElementById('btn-use-directly');
             btn.disabled = true;
             btn.innerText = '⏳ 正在寫入百科資料庫...';
@@ -639,7 +640,6 @@
             }
         }
 
-        // 匯入新增題庫
         function openImportView() {
             hideAllViews();
             document.getElementById('view-import').classList.remove('hidden');
@@ -715,8 +715,6 @@
             if (importedQuestions.length === 0) return alert('請先上傳包含有效題目的 CSV 檔案！');
 
             const url = getGasUrl();
-            if (!url) return alert('尚未設定「百科資料庫」Apps Script 網址！');
-
             try {
                 const res = await fetch(url, {
                     method: 'POST',
@@ -740,7 +738,6 @@
             }
         }
 
-        // 刪除原有題庫（先驗證資訊分頁，再勾選刪除）
         function openDeleteVerifyView() {
             hideAllViews();
             document.getElementById('input-verify-delete').value = '';
@@ -763,10 +760,6 @@
             const container = document.getElementById('delete-catalog-list');
             container.innerHTML = '<div class="text-center text-slate-500 font-bold py-6">正在讀取目錄分頁...</div>';
             const url = getGasUrl();
-            if (!url) {
-                container.innerHTML = '<div class="text-center text-amber-700 font-bold py-6">尚未設定「百科資料庫」Apps Script 網址。</div>';
-                return;
-            }
 
             try {
                 const res = await fetch(`${url}?action=catalog`);
