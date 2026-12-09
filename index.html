@@ -43,10 +43,8 @@
 </head>
 <body class="min-h-screen w-screen flex flex-col justify-between overflow-x-hidden">
 
-    <!-- 背景音樂音訊元件（同根目錄 Two_Coins_Left.mp3） -->
     <audio id="bgm-audio" src="Two_Coins_Left.mp3" loop preload="auto"></audio>
 
-    <!-- 頂部 Header -->
     <header id="main-header" class="w-full px-6 py-3 border-b-2 border-blue-200 bg-white/95 backdrop-blur-md flex flex-wrap justify-between items-center gap-2 z-10 flex-shrink-0 shadow-sm">
         <div class="flex items-center space-x-3">
             <span class="text-3xl md:text-4xl">📚</span>
@@ -67,13 +65,10 @@
         </div>
     </header>
 
-    <!-- 主要內容區 -->
     <main class="flex-grow flex items-center justify-center p-3 md:p-5 relative">
 
-        <!-- 1. 主畫面：左半邊 QR，右半邊上方參與人數與人名、下方重點規則說明 -->
         <div id="view-lobby" class="w-full max-w-[96vw] min-h-[80vh] bg-white/95 border-2 border-blue-200 rounded-3xl p-4 md:p-6 academy-card flex flex-col justify-between">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center flex-grow">
-                <!-- 左半邊：放大 QR Code（參照 01安得烈食物銀行知識大亂鬥20261015.html） -->
                 <div class="md:col-span-6 lg:col-span-7 flex flex-col items-center justify-center border-b-2 md:border-b-0 md:border-r-2 border-dashed border-slate-300 pr-0 md:pr-6 pb-4 md:pb-0 text-center">
                     <div class="mb-3 px-5 py-1.5 bg-blue-50 text-blue-900 font-black rounded-full border-2 border-blue-300 text-base md:text-lg shadow-sm">
                         📱 掃描左側 QR Code 加入作答
@@ -84,7 +79,6 @@
                     <p id="join-url-preview" class="mt-2 text-xs text-slate-400 break-all max-w-lg"></p>
                 </div>
 
-                <!-- 右半邊：上方參與人數與人名、下方重點規則說明 -->
                 <div class="md:col-span-6 lg:col-span-5 flex flex-col justify-between gap-4 pl-0 md:pl-2">
                     <div class="flex flex-col flex-grow min-h-[180px]">
                         <h2 class="text-xl md:text-2xl font-black text-blue-900 mb-2 flex items-center justify-between">
@@ -116,7 +110,6 @@
             </div>
         </div>
 
-        <!-- 2. 選擇畫面 -->
         <div id="view-selection" class="hidden w-full max-w-5xl bg-white/95 border-2 border-blue-200 rounded-3xl p-5 md:p-7 academy-card flex flex-col justify-between gap-5">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-3">
                 <div>
@@ -174,7 +167,6 @@
             </button>
         </div>
 
-        <!-- 3. 題目過場 Splash -->
         <div id="view-question-splash" class="hidden fixed inset-0 z-40 bg-slate-900/90 backdrop-blur-md flex flex-col items-center justify-center">
             <span id="splash-category-tag" class="text-lg md:text-2xl text-teal-300 font-black tracking-wider mb-2 px-4 py-1 rounded-full bg-white/10"></span>
             <h1 id="splash-question-number" class="text-7xl md:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-300 via-amber-200 to-emerald-300">
@@ -182,9 +174,7 @@
             </h1>
         </div>
 
-        <!-- 4. 遊戲主畫面 -->
         <div id="view-game" class="hidden w-full h-full max-h-[94vh] grid-cols-1 md:grid-cols-12 gap-4">
-            <!-- 左側：實時排行榜 + 下方背景音樂音量調控 -->
             <div class="md:col-span-4 lg:col-span-3 flex flex-col justify-between gap-3 max-h-[90vh]">
                 <div class="bg-white/95 border-2 border-blue-200 rounded-3xl p-3 academy-card flex flex-col justify-between overflow-hidden flex-grow">
                     <div class="overflow-hidden flex flex-col h-full">
@@ -209,7 +199,6 @@
                     </div>
                 </div>
 
-                <!-- 實時排行榜下方：背景音樂音量調控 -->
                 <div class="bg-white/95 border-2 border-teal-200 rounded-2xl px-4 py-3 academy-card flex-shrink-0 space-y-1.5">
                     <div class="flex items-center justify-between text-xs md:text-sm font-black text-slate-800">
                         <span class="flex items-center gap-1.5">
@@ -223,7 +212,6 @@
                 </div>
             </div>
 
-            <!-- 右側：放大題目與選項 -->
             <div class="md:col-span-8 lg:col-span-9 bg-white/95 border-2 border-teal-200 rounded-3xl p-6 md:p-8 academy-card flex flex-col justify-between">
                 <div class="w-full flex-shrink-0">
                     <div class="w-full bg-slate-200 h-4 rounded-full mb-4 overflow-hidden border border-slate-300">
@@ -244,7 +232,6 @@
             </div>
         </div>
 
-        <!-- 5. 最後頒獎畫面 -->
         <div id="view-result" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-md p-4 md:p-6">
             <div class="w-full max-w-7xl h-full max-h-[92vh] bg-[#EEF2F6] border-4 border-amber-400 rounded-3xl p-5 md:p-7 flex flex-col justify-between shadow-2xl overflow-hidden">
                 <div class="flex items-center justify-between mb-2">
@@ -285,7 +272,6 @@
             </div>
         </div>
 
-        <!-- 手機端 - 玩家答題控制器 -->
         <div id="view-player-mobile" class="hidden fixed inset-0 z-50 bg-[#EEF2F6] p-4 flex-col justify-between overflow-hidden">
             <div id="mobile-top-bar" class="text-center space-y-1 flex-shrink-0 bg-white p-3 rounded-2xl border-2 border-blue-300 shadow-sm">
                 <span class="text-3xl">📚</span>
@@ -325,7 +311,6 @@
         </div>
     </main>
 
-    <!-- Apps Script 網址設定視窗 -->
     <div id="api-config-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl border-2 border-blue-300 max-w-xl w-full p-6 space-y-4 shadow-2xl">
             <h3 class="text-xl font-black text-blue-900">🔗 百科資料庫 Apps Script 網址</h3>
@@ -349,33 +334,6 @@
             { sheetName: '示範_三年級國文', tag: '三年級國文', count: 6, updatedAt: '示範資料' },
             { sheetName: '示範_五年級英文', tag: '五年級英文', count: 6, updatedAt: '示範資料' }
         ];
-
-        const DEMO_QUESTIONS_BY_TAG = {
-            '安得烈慈善協會': [
-                { question: '社團法人中華安德烈慈善協會的愛心碼是幾號？', options: ['786', '520', '918', '168'], answer: 0 },
-                { question: '針對 3 歲至 15 歲的弱勢兒少，主要提供哪一種食物箱？', options: ['膳糧食物箱', '嬰兒物資箱', '松柏食物箱', '安心食物箱'], answer: 0 },
-                { question: '「松柏食物箱」主要服務的對象年齡層為？', options: ['80 歲以上弱勢長者', '65 歲至 80 歲弱勢長者', '50 歲至 65 歲弱勢長者', '100 歲以上人瑞'], answer: 0 },
-                { question: '引導弱勢家庭孩子適性發展、鼓勵完成學業或培育技能的計畫稱為？', options: ['培鷹計畫', '育鷹計畫', '飛鷹計畫', '雄鷹計畫'], answer: 0 },
-                { question: '配合學校生命教育課程推動的教育推廣計畫稱為？', options: ['善果計畫', '善花計畫', '善心計畫', '善苗計畫'], answer: 0 },
-                { question: '志工協助食品效期檢查時，原則上要求剩餘效期需在多久以上？', options: ['6 個月以上', '1 個月以上', '3 個月以上', '1 年以上'], answer: 0 }
-            ],
-            '三年級國文': [
-                { question: '「再接再勵」中的「勵」意思是什麼？', options: ['勉勵、努力', '厲害的刀', '日曆', '力量很小'], answer: 0 },
-                { question: '「亡羊補牢」比喻什麼道理？', options: ['犯錯後及時改正還來得及', '羊不見了就不用管', '牢房要蓋得很深', '每天都要數羊'], answer: 0 },
-                { question: '「彎彎的月亮像一條小船」運用了哪一種修辭？', options: ['譬喻法', '誇飾法', '設問法', '倒反法'], answer: 0 },
-                { question: '「謙虛」的反義詞是下列哪一個？', options: ['驕傲', '禮貌', '誠實', '勇敢'], answer: 0 },
-                { question: '下列哪一個詞語用字完全正確？', options: ['迫不及待', '迫不急待', '破不及待', '迫不及代'], answer: 0 },
-                { question: '「春風輕輕地撫摸著大地」運用了哪一種修辭？', options: ['擬人法', '譬喻法', '對偶法', '借代法'], answer: 0 }
-            ],
-            '五年級英文': [
-                { question: '「Environment」的中文意思是什麼？', options: ['環境', '交通', '醫院', '音樂'], answer: 0 },
-                { question: '「She ___ to school by bus every day.」空格應填入？', options: ['goes', 'go', 'going', 'went'], answer: 0 },
-                { question: '「January」是指哪一個月份？', options: ['一月', '三月', '六月', '十月'], answer: 0 },
-                { question: '「Practice makes perfect.」的意思是？', options: ['熟能生巧', '早起鳥兒有蟲吃', '時間就是金錢', '失敗為成功之母'], answer: 0 },
-                { question: '「How much is this book?」是在詢問什麼？', options: ['這本書多少錢？', '這本書有幾頁？', '這本書是誰寫的？', '這本書在哪裡？'], answer: 0 },
-                { question: '「Recycle」的意思與下列何者最相關？', options: ['資源回收再利用', '亂丟垃圾', '砍伐森林', '浪費水電'], answer: 0 }
-            ]
-        };
 
         let catalogList = [];
         let selectedTags = new Set();
@@ -450,7 +408,6 @@
             refreshCatalogFromSheet();
         }
 
-        // 背景音樂控制（Two_Coins_Left.mp3）
         function setBgmVolume(percent) {
             const vol = Math.max(0, Math.min(100, Number(percent) || 0)) / 100;
             const audio = document.getElementById('bgm-audio');
@@ -736,7 +693,6 @@
             scheduleAiAnswers(quizDatabase[index]);
         }
 
-        // 放大題目與選項字級及徽章（參照 01安得烈食物銀行知識大亂鬥20261015.html）
         function renderOptions(options) {
             const container = document.getElementById('options-container');
             container.innerHTML = '';
@@ -1017,7 +973,6 @@
             });
         }
 
-        // PeerJS 大螢幕主機（QR 尺寸 480x480）
         function initHostPeer() {
             peer = new Peer();
             peer.on('open', (id) => {
@@ -1079,7 +1034,6 @@
             });
         }
 
-        // PeerJS 手機端控制器
         function initMobileController(hostId) {
             peer = new Peer();
             peer.on('open', (id) => {
