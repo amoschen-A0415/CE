@@ -9,244 +9,230 @@
         @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap');
         body {
             font-family: 'Noto Sans TC', sans-serif;
-            background-color: #F1F5F9;
+            background-color: #EEF2F6;
             color: #1E293B;
+        }
+        .academy-btn {
+            box-shadow: 0 5px 0 rgba(15, 23, 42, 0.25);
+            transition: all 0.12s ease;
+        }
+        .academy-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(15, 23, 42, 0.25);
         }
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between">
 
-    <header class="bg-white border-b-2 border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-        <div class="flex items-center gap-3">
-            <span class="text-3xl">🛠️</span>
-            <div>
-                <h1 class="text-2xl font-black text-blue-900">大百科生成</h1>
-                <p class="text-xs text-slate-500 font-bold">生成、編輯、匯入與管理「百科資料庫」題庫分頁</p>
-            </div>
+    <!-- 右上角功能大小與全能大百科完全一致 -->
+    <header id="main-header" class="w-full px-6 py-3 border-b-2 border-blue-200 bg-white/95 backdrop-blur-md flex flex-wrap justify-between items-center gap-2 z-10 flex-shrink-0 shadow-sm">
+        <div class="flex items-center space-x-3">
+            <span class="text-3xl md:text-4xl">🛠️</span>
+            <h1 class="text-2xl md:text-3xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-blue-700 via-teal-600 to-amber-600">
+                大百科生成
+            </h1>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
-            <span id="gen-db-status" class="px-3 py-1 rounded-full text-xs font-black bg-emerald-50 border border-emerald-300 text-emerald-800">
-                🔗 已連結百科資料庫
+            <span id="gen-db-status" class="px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-emerald-50 border-2 border-emerald-400 text-emerald-800">
+                🔗 已連線百科資料庫
             </span>
-            <button onclick="openGasModal()" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 cursor-pointer">
-                ⚙️ 資料庫網址
+            <button onclick="openGasModal()" class="px-3 py-1 rounded-full text-xs md:text-sm font-black bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 cursor-pointer">
+                ⚙️ 資料庫連線設定
             </button>
-            <a href="index.html" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-300">
+            <a href="index.html" class="px-3 py-1 rounded-full text-xs md:text-sm font-black bg-amber-50 hover:bg-amber-100 border border-amber-400 text-amber-900">
                 🎮 前往全能大百科
             </a>
         </div>
     </header>
 
-    <main class="flex-grow max-w-6xl w-full mx-auto p-4 md:p-6">
+    <main class="flex-grow max-w-6xl w-full mx-auto p-4 md:p-6 flex flex-col justify-center">
 
         <!-- 步驟 0：進入「大百科生成」驗證畫面 -->
-        <section id="view-verify-entry" class="max-w-lg mx-auto bg-white rounded-3xl border-2 border-blue-200 p-7 shadow-md space-y-5 mt-6">
-            <div class="text-center space-y-1">
-                <span class="text-4xl">🔐</span>
-                <h2 class="text-2xl font-black text-blue-900">大百科生成權限驗證</h2>
-                <p id="verify-entry-source" class="text-xs text-slate-500 font-bold">正在讀取「百科資料庫」資訊分頁驗證題目...</p>
+        <section id="view-verify-entry" class="max-w-2xl w-full mx-auto bg-white rounded-3xl border-2 border-blue-200 p-8 md:p-10 shadow-lg space-y-6 text-center">
+            <div class="space-y-2">
+                <span class="text-5xl block">🔐</span>
+                <h2 class="text-3xl md:text-4xl font-black text-blue-900">大百科生成權限驗證</h2>
             </div>
-            <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-4">
-                <div class="text-xs font-black text-blue-700 mb-1">驗證題目</div>
-                <div id="verify-entry-question" class="text-lg font-black text-slate-900">安得烈的愛心碼是？</div>
+            <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-5">
+                <div class="text-sm font-black text-blue-700 mb-1">驗證題目</div>
+                <div id="verify-entry-question" class="text-2xl md:text-3xl font-black text-slate-900">安得烈的愛心碼是？</div>
             </div>
-            <div>
-                <label for="input-verify-entry" class="block text-sm font-black text-slate-700 mb-1.5">請輸入答案</label>
+            <div class="text-left">
+                <label for="input-verify-entry" class="block text-base font-black text-slate-800 mb-2">請輸入答案</label>
                 <input type="text" id="input-verify-entry" placeholder="請輸入驗證答案..."
-                    class="w-full border-2 border-slate-300 rounded-xl p-3 text-lg font-black focus:border-blue-600 outline-none">
+                    class="w-full border-2 border-slate-300 rounded-2xl p-4 text-xl md:text-2xl font-black focus:border-blue-600 outline-none text-center">
             </div>
-            <button onclick="submitEntryVerification()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 to-teal-600 text-white font-black text-lg hover:brightness-110 cursor-pointer">
+            <button onclick="submitEntryVerification()" class="academy-btn w-full py-4 md:py-5 rounded-2xl bg-gradient-to-r from-blue-600 to-teal-600 text-white font-black text-xl md:text-2xl hover:brightness-110 border-2 border-blue-900 cursor-pointer">
                 ✅ 確認答案並進入
             </button>
         </section>
 
-        <!-- 主畫面：三大功能入口 -->
-        <section id="view-gen-home" class="hidden space-y-6">
-            <div class="bg-white rounded-3xl border-2 border-blue-200 p-6 shadow-sm">
-                <h2 class="text-2xl font-black text-slate-900 mb-2">請選擇要執行的題庫任務</h2>
-                <p class="text-sm text-slate-600 font-bold">所有新增、修改與刪除操作皆會同步至「百科資料庫」的目錄分頁與對應題庫分頁。</p>
+        <!-- 主畫面：三大功能平均置中放大 -->
+        <section id="view-gen-home" class="hidden w-full space-y-8 text-center">
+            <div class="bg-white rounded-3xl border-2 border-blue-200 p-6 md:p-8 shadow-sm">
+                <h2 class="text-3xl md:text-4xl font-black text-slate-900">請選擇要執行的題庫任務</h2>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <button onclick="openAiCreateView()" class="bg-white hover:bg-blue-50/50 border-2 border-blue-300 rounded-3xl p-6 text-left shadow-sm transition cursor-pointer flex flex-col justify-between gap-4">
-                    <div>
-                        <span class="text-4xl block mb-3">🤖</span>
-                        <h3 class="text-xl font-black text-blue-900">AI 新增題庫</h3>
-                        <p class="text-sm text-slate-600 mt-1">由後端代為搜尋與出題（官網 → 政府網站 → 維基百科及其他），題目不放主題／副主題字樣。</p>
-                    </div>
-                    <span class="text-sm font-black text-blue-700">開始生成 →</span>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+                <button onclick="openAiCreateView()" class="academy-btn bg-white hover:bg-blue-50/60 border-2 border-blue-300 rounded-3xl p-8 text-center shadow-md flex flex-col items-center justify-center gap-4 cursor-pointer min-h-[240px]">
+                    <span class="text-5xl md:text-6xl">🤖</span>
+                    <h3 class="text-2xl md:text-3xl font-black text-blue-900">AI 新增題庫</h3>
+                    <span class="px-5 py-2 rounded-full bg-blue-600 text-white font-black text-base md:text-lg">開始生成</span>
                 </button>
 
-                <button onclick="openImportView()" class="bg-white hover:bg-teal-50/50 border-2 border-teal-300 rounded-3xl p-6 text-left shadow-sm transition cursor-pointer flex flex-col justify-between gap-4">
-                    <div>
-                        <span class="text-4xl block mb-3">📥</span>
-                        <h3 class="text-xl font-black text-teal-900">匯入新增題庫</h3>
-                        <p class="text-sm text-slate-600 mt-1">下載標準欄位範本檔，填寫完成後上傳檔案並指定唯一標籤，即可寫入「百科資料庫」。</p>
-                    </div>
-                    <span class="text-sm font-black text-teal-700">前往匯入 →</span>
+                <button onclick="openImportView()" class="academy-btn bg-white hover:bg-teal-50/60 border-2 border-teal-300 rounded-3xl p-8 text-center shadow-md flex flex-col items-center justify-center gap-4 cursor-pointer min-h-[240px]">
+                    <span class="text-5xl md:text-6xl">📥</span>
+                    <h3 class="text-2xl md:text-3xl font-black text-teal-900">匯入新增題庫</h3>
+                    <span class="px-5 py-2 rounded-full bg-teal-600 text-white font-black text-base md:text-lg">前往匯入</span>
                 </button>
 
-                <button onclick="openDeleteVerifyView()" class="bg-white hover:bg-rose-50/50 border-2 border-rose-300 rounded-3xl p-6 text-left shadow-sm transition cursor-pointer flex flex-col justify-between gap-4">
-                    <div>
-                        <span class="text-4xl block mb-3">🗑️</span>
-                        <h3 class="text-xl font-black text-rose-900">刪除原有題庫</h3>
-                        <p class="text-sm text-slate-600 mt-1">需先通過「百科資料庫」資訊分頁的刪除驗證題目，再以勾選方式刪除指定題庫。</p>
-                    </div>
-                    <span class="text-sm font-black text-rose-700">前往管理 →</span>
+                <button onclick="openDeleteVerifyView()" class="academy-btn bg-white hover:bg-rose-50/60 border-2 border-rose-300 rounded-3xl p-8 text-center shadow-md flex flex-col items-center justify-center gap-4 cursor-pointer min-h-[240px]">
+                    <span class="text-5xl md:text-6xl">🗑️</span>
+                    <h3 class="text-2xl md:text-3xl font-black text-rose-900">刪除原有題庫</h3>
+                    <span class="px-5 py-2 rounded-full bg-rose-600 text-white font-black text-base md:text-lg">前往管理</span>
                 </button>
             </div>
         </section>
 
         <!-- 子頁面 1：AI 新增題庫 -->
-        <section id="view-ai-create" class="hidden bg-white rounded-3xl border-2 border-blue-200 p-6 shadow-sm space-y-6">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-3">
-                <h2 class="text-2xl font-black text-blue-900">🤖 AI 新增題庫</h2>
-                <button onclick="confirmReturnHome('目前正在 AI 新增題庫頁面，確定要返回主畫面嗎？')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-sm border border-slate-300 cursor-pointer">
+        <section id="view-ai-create" class="hidden w-full bg-white rounded-3xl border-2 border-blue-200 p-6 md:p-8 shadow-md space-y-7">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-200 pb-4">
+                <h2 class="text-2xl md:text-4xl font-black text-blue-900">🤖 AI 新增題庫</h2>
+                <button onclick="confirmReturnHome('目前正在 AI 新增題庫頁面，確定要返回主畫面嗎？')" class="academy-btn px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-base md:text-lg border-2 border-slate-300 cursor-pointer">
                     ↩ 返回主畫面
                 </button>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
-                    <label for="ai-unique-tag" class="block text-sm font-black text-slate-800 mb-1">題庫標籤（唯一）*</label>
+                    <label for="ai-unique-tag" class="block text-base md:text-lg font-black text-slate-800 mb-2">題庫標籤（唯一）*</label>
                     <input type="text" id="ai-unique-tag" placeholder="例：安得烈_公益行動"
-                        class="w-full border-2 border-slate-300 rounded-xl p-3 font-bold focus:border-blue-600 outline-none">
+                        class="w-full border-2 border-slate-300 rounded-2xl p-3.5 text-lg font-bold focus:border-blue-600 outline-none">
                 </div>
                 <div>
-                    <label for="ai-topic" class="block text-sm font-black text-slate-800 mb-1">主題（作為搜尋主軸，不寫入題目文字）*</label>
+                    <label for="ai-topic" class="block text-base md:text-lg font-black text-slate-800 mb-2">主題 *</label>
                     <input type="text" id="ai-topic" placeholder="例：安得烈慈善協會、國小3~6年級"
-                        class="w-full border-2 border-slate-300 rounded-xl p-3 font-bold focus:border-blue-600 outline-none">
+                        class="w-full border-2 border-slate-300 rounded-2xl p-3.5 text-lg font-bold focus:border-blue-600 outline-none">
                 </div>
             </div>
 
-            <div>
-                <div class="text-sm font-black text-slate-800 mb-2">副主題（提供 10 個副主題供勾選，作為搜尋方向主軸）</div>
-                <div id="subtopic-checkbox-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 bg-slate-50 p-4 rounded-2xl border border-slate-200"></div>
+            <div class="space-y-3">
+                <div class="text-base md:text-lg font-black text-slate-800 text-center">副主題（10 個領域勾選）</div>
+                <div id="subtopic-checkbox-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-2xl border-2 border-slate-200"></div>
             </div>
 
-            <div>
-                <div class="text-sm font-black text-slate-800 mb-2">題數（勾選）</div>
-                <div class="flex flex-wrap gap-4 bg-blue-50/70 p-3.5 rounded-2xl border border-blue-200">
-                    <label class="flex items-center gap-2 font-black text-slate-800 cursor-pointer">
-                        <input type="radio" name="ai-q-count" value="50" checked class="w-4 h-4 accent-blue-600"> 50 題
+            <div class="space-y-3">
+                <div class="text-base md:text-lg font-black text-slate-800 text-center">題數選擇</div>
+                <div class="grid grid-cols-3 gap-4 bg-blue-50/70 p-4 rounded-2xl border-2 border-blue-200 text-center">
+                    <label class="flex items-center justify-center gap-2 font-black text-lg md:text-xl text-slate-900 bg-white py-3 rounded-xl border border-blue-200 cursor-pointer">
+                        <input type="radio" name="ai-q-count" value="50" checked class="w-5 h-5 accent-blue-600"> 50 題
                     </label>
-                    <label class="flex items-center gap-2 font-black text-slate-800 cursor-pointer">
-                        <input type="radio" name="ai-q-count" value="100" class="w-4 h-4 accent-blue-600"> 100 題
+                    <label class="flex items-center justify-center gap-2 font-black text-lg md:text-xl text-slate-900 bg-white py-3 rounded-xl border border-blue-200 cursor-pointer">
+                        <input type="radio" name="ai-q-count" value="100" class="w-5 h-5 accent-blue-600"> 100 題
                     </label>
-                    <label class="flex items-center gap-2 font-black text-slate-800 cursor-pointer">
-                        <input type="radio" name="ai-q-count" value="200" class="w-4 h-4 accent-blue-600"> 200 題
+                    <label class="flex items-center justify-center gap-2 font-black text-lg md:text-xl text-slate-900 bg-white py-3 rounded-xl border border-blue-200 cursor-pointer">
+                        <input type="radio" name="ai-q-count" value="200" class="w-5 h-5 accent-blue-600"> 200 題
                     </label>
                 </div>
             </div>
 
-            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs font-black text-teal-800">
-                🔒 API Key 已由後端 Apps Script 安全保管；搜尋優先順序：1. 官方網站 → 2. 政府網站 → 3. 維基百科及其他類別（題目正文不放入主題或副主題名稱）。
-            </div>
-
-            <button id="btn-generate-ai" onclick="handleGenerateQuestions()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-blue-600 via-teal-600 to-emerald-600 text-white font-black text-xl hover:brightness-110 cursor-pointer">
+            <button id="btn-generate-ai" onclick="handleGenerateQuestions()" class="academy-btn w-full py-4 md:py-5 rounded-2xl bg-gradient-to-r from-blue-600 via-teal-600 to-emerald-600 text-white font-black text-xl md:text-2xl hover:brightness-110 border-2 border-blue-900 cursor-pointer">
                 ⚡ 生成題庫
             </button>
 
-            <div id="ai-generated-panel" class="hidden space-y-4 pt-4 border-t-2 border-slate-200">
-                <div class="flex flex-wrap items-center justify-between gap-3 bg-amber-50 border-2 border-amber-300 p-4 rounded-2xl">
-                    <div>
-                        <div class="font-black text-amber-900 text-lg">✨ 題庫已生成（共 <span id="generated-count-label">0</span> 題）</div>
-                        <div class="text-xs text-amber-800 font-bold">可在下方「題庫一覽」直接修改內容，或匯出檔案修改，完成後按「直接使用」存入百科資料庫。</div>
+            <div id="ai-generated-panel" class="hidden space-y-5 pt-5 border-t-2 border-slate-200">
+                <div class="flex flex-wrap items-center justify-between gap-4 bg-amber-50 border-2 border-amber-300 p-5 rounded-2xl">
+                    <div class="font-black text-amber-900 text-xl md:text-2xl">
+                        ✨ 題庫已生成（共 <span id="generated-count-label">0</span> 題）
                     </div>
-                    <div class="flex flex-wrap gap-2">
-                        <button onclick="exportGeneratedCsv()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border-2 border-slate-300 font-black text-sm cursor-pointer">
-                            📤 匯出修改（CSV）
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="exportGeneratedCsv()" class="academy-btn px-5 py-3 rounded-2xl bg-white hover:bg-slate-100 text-slate-800 border-2 border-slate-300 font-black text-base md:text-lg cursor-pointer">
+                            📤 匯出修改
                         </button>
-                        <button id="btn-use-directly" onclick="saveGeneratedToDatabase(false)" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm cursor-pointer">
-                            💾 直接使用（儲存進百科資料庫）
+                        <button id="btn-use-directly" onclick="saveGeneratedToDatabase(false)" class="academy-btn px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-base md:text-lg border-2 border-emerald-900 cursor-pointer">
+                            💾 直接使用
                         </button>
                     </div>
                 </div>
 
-                <div class="space-y-2">
-                    <h3 class="text-lg font-black text-slate-900">📋 題庫一覽（可直接編輯題目、選項與正確答案 A/B/C/D）</h3>
-                    <div id="generated-questions-editor" class="space-y-3 max-h-[480px] overflow-y-auto pr-1"></div>
+                <div class="space-y-3">
+                    <h3 class="text-xl md:text-2xl font-black text-slate-900">📋 題庫一覽</h3>
+                    <div id="generated-questions-editor" class="space-y-3 max-h-[500px] overflow-y-auto pr-1"></div>
                 </div>
             </div>
         </section>
 
         <!-- 子頁面 2：匯入新增題庫 -->
-        <section id="view-import" class="hidden bg-white rounded-3xl border-2 border-teal-200 p-6 shadow-sm space-y-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-3">
-                <h2 class="text-2xl font-black text-teal-900">📥 匯入新增題庫</h2>
-                <button onclick="confirmReturnHome('目前正在匯入新增題庫頁面，確定要返回主畫面嗎？')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-sm border border-slate-300 cursor-pointer">
+        <section id="view-import" class="hidden w-full bg-white rounded-3xl border-2 border-teal-200 p-6 md:p-8 shadow-md space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-200 pb-4">
+                <h2 class="text-2xl md:text-4xl font-black text-teal-900">📥 匯入新增題庫</h2>
+                <button onclick="confirmReturnHome('目前正在匯入新增題庫頁面，確定要返回主畫面嗎？')" class="academy-btn px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-base md:text-lg border-2 border-slate-300 cursor-pointer">
                     ↩ 返回主畫面
                 </button>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-end">
                 <div>
-                    <label for="import-unique-tag" class="block text-sm font-black text-slate-800 mb-1">題庫標籤（唯一）*</label>
+                    <label for="import-unique-tag" class="block text-base md:text-lg font-black text-slate-800 mb-2">題庫標籤（唯一）*</label>
                     <input type="text" id="import-unique-tag" placeholder="請輸入這批匯入題庫的唯一標籤"
-                        class="w-full border-2 border-slate-300 rounded-xl p-3 font-bold focus:border-teal-600 outline-none">
+                        class="w-full border-2 border-slate-300 rounded-2xl p-3.5 text-lg font-bold focus:border-teal-600 outline-none">
                 </div>
-                <div class="flex flex-col justify-end">
-                    <button onclick="downloadTemplateCsv()" class="w-full py-3 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border-2 border-teal-400 font-black text-sm cursor-pointer">
-                        📄 下載新增題庫格式（統一欄位 CSV）
-                    </button>
-                </div>
+                <button onclick="downloadTemplateCsv()" class="academy-btn w-full py-4 rounded-2xl bg-teal-50 hover:bg-teal-100 text-teal-900 border-2 border-teal-400 font-black text-lg md:text-xl cursor-pointer">
+                    📄 下載新增題庫格式
+                </button>
             </div>
 
-            <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-5 space-y-3">
-                <label for="import-file-input" class="block text-sm font-black text-slate-800">上傳新增題庫檔案（支援 .csv，欄位：題目, 選項A, 選項B, 選項C, 選項D, 正確答案）</label>
+            <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-6 space-y-4 text-center">
+                <label for="import-file-input" class="block text-lg md:text-xl font-black text-slate-800">上傳新增題庫檔案（CSV）</label>
                 <input type="file" id="import-file-input" accept=".csv,text/csv" onchange="handleImportFileSelected(event)"
-                    class="block w-full text-sm text-slate-700 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-black file:bg-teal-600 file:text-white hover:file:bg-teal-700 cursor-pointer">
-                <div id="import-preview-info" class="text-sm font-bold text-slate-600">尚未選擇檔案</div>
+                    class="block w-full text-base text-slate-700 file:mr-4 file:py-3 file:px-5 file:rounded-2xl file:border-0 file:text-base file:font-black file:bg-teal-600 file:text-white hover:file:bg-teal-700 cursor-pointer">
+                <div id="import-preview-info" class="text-base md:text-lg font-black text-slate-600">尚未選擇檔案</div>
             </div>
 
-            <button onclick="submitImportedBank(false)" class="w-full py-4 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-black text-xl hover:brightness-110 cursor-pointer">
+            <button onclick="submitImportedBank(false)" class="academy-btn w-full py-4 md:py-5 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-black text-xl md:text-2xl hover:brightness-110 border-2 border-teal-900 cursor-pointer">
                 📥 確認匯入並儲存進「百科資料庫」
             </button>
         </section>
 
         <!-- 子頁面 3A：刪除原有題庫驗證 -->
-        <section id="view-delete-verify" class="hidden max-w-lg mx-auto bg-white rounded-3xl border-2 border-rose-200 p-7 shadow-sm space-y-5">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-                <h2 class="text-xl font-black text-rose-900">🔐 刪除原有題庫驗證</h2>
-                <button onclick="confirmReturnHome('確定要取消刪除並返回主畫面嗎？')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xs border border-slate-300 cursor-pointer">
+        <section id="view-delete-verify" class="hidden max-w-2xl w-full mx-auto bg-white rounded-3xl border-2 border-rose-200 p-8 md:p-10 shadow-lg space-y-6 text-center">
+            <div class="flex items-center justify-between border-b-2 border-slate-200 pb-4">
+                <h2 class="text-2xl md:text-3xl font-black text-rose-900">🔐 刪除原有題庫驗證</h2>
+                <button onclick="confirmReturnHome('確定要取消刪除並返回主畫面嗎？')" class="academy-btn px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-sm md:text-base border-2 border-slate-300 cursor-pointer">
                     ↩ 返回主畫面
                 </button>
             </div>
-            <div class="bg-rose-50 border-2 border-rose-200 rounded-2xl p-4">
-                <div class="text-xs font-black text-rose-700 mb-1">刪除驗證題目（讀取自百科資料庫資訊分頁）</div>
-                <div id="verify-delete-question" class="text-lg font-black text-slate-900">程式設計者為？</div>
+            <div class="bg-rose-50 border-2 border-rose-200 rounded-2xl p-5">
+                <div class="text-sm font-black text-rose-700 mb-1">刪除驗證題目</div>
+                <div id="verify-delete-question" class="text-2xl md:text-3xl font-black text-slate-900">程式設計者為？</div>
             </div>
-            <div>
-                <label for="input-verify-delete" class="block text-sm font-black text-slate-700 mb-1.5">請輸入答案</label>
+            <div class="text-left">
+                <label for="input-verify-delete" class="block text-base font-black text-slate-800 mb-2">請輸入答案</label>
                 <input type="text" id="input-verify-delete" placeholder="請輸入驗證答案..."
-                    class="w-full border-2 border-slate-300 rounded-xl p-3 text-lg font-black focus:border-rose-600 outline-none">
+                    class="w-full border-2 border-slate-300 rounded-2xl p-4 text-xl md:text-2xl font-black focus:border-rose-600 outline-none text-center">
             </div>
-            <button onclick="submitDeleteVerification()" class="w-full py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-lg cursor-pointer">
+            <button onclick="submitDeleteVerification()" class="academy-btn w-full py-4 md:py-5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xl md:text-2xl border-2 border-rose-900 cursor-pointer">
                 🔓 驗證通過並開啟題庫刪除清單
             </button>
         </section>
 
         <!-- 子頁面 3B：勾選刪除原有題庫 -->
-        <section id="view-delete-list" class="hidden bg-white rounded-3xl border-2 border-rose-200 p-6 shadow-sm space-y-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-3">
-                <h2 class="text-2xl font-black text-rose-900">🗑️ 勾選刪除原有題庫</h2>
-                <button onclick="confirmReturnHome('確定要返回主畫面嗎？')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-sm border border-slate-300 cursor-pointer">
+        <section id="view-delete-list" class="hidden w-full bg-white rounded-3xl border-2 border-rose-200 p-6 md:p-8 shadow-md space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-200 pb-4">
+                <h2 class="text-2xl md:text-4xl font-black text-rose-900">🗑️ 勾選刪除原有題庫</h2>
+                <button onclick="confirmReturnHome('確定要返回主畫面嗎？')" class="academy-btn px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-base md:text-lg border-2 border-slate-300 cursor-pointer">
                     ↩ 返回主畫面
                 </button>
             </div>
 
-            <div id="delete-catalog-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+            <div id="delete-catalog-list" class="space-y-3 max-h-[440px] overflow-y-auto pr-1"></div>
 
-            <button onclick="executeDeleteSelectedBanks()" class="w-full py-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xl cursor-pointer">
+            <button onclick="executeDeleteSelectedBanks()" class="academy-btn w-full py-4 md:py-5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xl md:text-2xl border-2 border-rose-900 cursor-pointer">
                 ⚠️ 刪除已勾選題庫
             </button>
         </section>
 
     </main>
-
-    <footer class="bg-white border-t border-slate-200 py-3 px-6 text-center text-xs font-bold text-slate-500">
-        大百科生成前台｜統一欄位：題目、選項A、選項B、選項C、選項D、正確答案
-    </footer>
 
     <div id="gas-url-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl border-2 border-blue-300 max-w-xl w-full p-6 space-y-4 shadow-2xl">
@@ -295,12 +281,12 @@
             if (text) {
                 el.innerText = text;
                 el.className = ok
-                    ? 'px-3 py-1 rounded-full text-xs font-black bg-emerald-50 border border-emerald-300 text-emerald-800'
-                    : 'px-3 py-1 rounded-full text-xs font-black bg-amber-50 border border-amber-300 text-amber-800';
+                    ? 'px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-emerald-50 border-2 border-emerald-400 text-emerald-800'
+                    : 'px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-amber-50 border-2 border-amber-400 text-amber-800';
                 return;
             }
-            el.innerText = '🔗 已連結百科資料庫';
-            el.className = 'px-3 py-1 rounded-full text-xs font-black bg-emerald-50 border border-emerald-300 text-emerald-800';
+            el.innerText = '🔗 已連線百科資料庫';
+            el.className = 'px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-emerald-50 border-2 border-emerald-400 text-emerald-800';
         }
 
         function openGasModal() {
@@ -330,11 +316,10 @@
                     verificationConfig.delete = data.verification.delete || FALLBACK_VERIFICATION.delete;
                     document.getElementById('verify-entry-question').innerText = verificationConfig.generate.question;
                     document.getElementById('verify-delete-question').innerText = verificationConfig.delete.question;
-                    document.getElementById('verify-entry-source').innerText = '已讀取「百科資料庫」資訊分頁驗證題目';
-                    updateGenStatusBadge('🔗 已同步資訊分頁', true);
+                    updateGenStatusBadge('🔗 已連線百科資料庫', true);
                 }
             } catch (err) {
-                document.getElementById('verify-entry-source').innerText = '讀取資訊分頁失敗，暫用預設驗證題目';
+                // 維持預設驗證題目
             }
         }
 
@@ -370,9 +355,9 @@
             grid.innerHTML = '';
             SUBTOPICS_10.forEach((sub, idx) => {
                 const lbl = document.createElement('label');
-                lbl.className = 'flex items-center gap-2 bg-white p-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-800 cursor-pointer hover:border-blue-400';
+                lbl.className = 'flex items-center justify-center gap-2 bg-white p-3 rounded-xl border-2 border-slate-200 text-base md:text-lg font-black text-slate-800 cursor-pointer hover:border-blue-400';
                 lbl.innerHTML = `
-                    <input type="checkbox" class="subtopic-cb w-4 h-4 accent-blue-600" value="${escapeHtml(sub)}" ${idx < 2 ? 'checked' : ''}>
+                    <input type="checkbox" class="subtopic-cb w-5 h-5 accent-blue-600" value="${escapeHtml(sub)}" ${idx < 2 ? 'checked' : ''}>
                     <span>${escapeHtml(sub)}</span>
                 `;
                 grid.appendChild(lbl);
@@ -396,7 +381,7 @@
 
             const btn = document.getElementById('btn-generate-ai');
             btn.disabled = true;
-            btn.innerText = `⏳ 後端正在搜尋並生成 ${count} 題中...`;
+            btn.innerText = `⏳ 正在搜尋並生成 ${count} 題中...`;
 
             try {
                 const res = await fetch(getGasUrl(), {
@@ -410,7 +395,7 @@
                 });
                 const data = await res.json();
                 if (!data.ok) {
-                    throw new Error(data.error || '後端生成題庫失敗');
+                    throw new Error(data.error || '生成題庫失敗');
                 }
                 generatedQuestions = Array.isArray(data.questions) ? data.questions : [];
                 document.getElementById('generated-count-label').innerText = generatedQuestions.length;
@@ -430,13 +415,13 @@
 
             generatedQuestions.forEach((q, idx) => {
                 const card = document.createElement('div');
-                card.className = 'p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2';
+                card.className = 'p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-2.5';
                 card.innerHTML = `
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-black text-blue-800 bg-blue-100 px-2.5 py-0.5 rounded-full">第 ${idx + 1} 題</span>
-                        <label class="text-xs font-black text-slate-700 flex items-center gap-1">
+                        <span class="text-sm font-black text-blue-800 bg-blue-100 px-3 py-1 rounded-full">第 ${idx + 1} 題</span>
+                        <label class="text-sm font-black text-slate-800 flex items-center gap-1.5">
                             正確答案：
-                            <select onchange="generatedQuestions[${idx}].answer = this.value" class="border border-slate-300 rounded-lg px-2 py-0.5 bg-white font-black">
+                            <select onchange="generatedQuestions[${idx}].answer = this.value" class="border-2 border-slate-300 rounded-xl px-3 py-1 bg-white font-black text-base">
                                 <option value="A" ${q.answer === 'A' ? 'selected' : ''}>A</option>
                                 <option value="B" ${q.answer === 'B' ? 'selected' : ''}>B</option>
                                 <option value="C" ${q.answer === 'C' ? 'selected' : ''}>C</option>
@@ -445,12 +430,12 @@
                         </label>
                     </div>
                     <input type="text" value="${escapeHtml(q.question)}" oninput="generatedQuestions[${idx}].question = this.value"
-                        class="w-full border border-slate-300 rounded-xl p-2 text-sm font-black bg-white">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <input type="text" value="${escapeHtml(q.optionA)}" oninput="generatedQuestions[${idx}].optionA = this.value" placeholder="選項A" class="border border-slate-300 rounded-xl p-2 text-xs font-bold bg-white">
-                        <input type="text" value="${escapeHtml(q.optionB)}" oninput="generatedQuestions[${idx}].optionB = this.value" placeholder="選項B" class="border border-slate-300 rounded-xl p-2 text-xs font-bold bg-white">
-                        <input type="text" value="${escapeHtml(q.optionC)}" oninput="generatedQuestions[${idx}].optionC = this.value" placeholder="選項C" class="border border-slate-300 rounded-xl p-2 text-xs font-bold bg-white">
-                        <input type="text" value="${escapeHtml(q.optionD)}" oninput="generatedQuestions[${idx}].optionD = this.value" placeholder="選項D" class="border border-slate-300 rounded-xl p-2 text-xs font-bold bg-white">
+                        class="w-full border-2 border-slate-300 rounded-xl p-2.5 text-base md:text-lg font-black bg-white">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <input type="text" value="${escapeHtml(q.optionA)}" oninput="generatedQuestions[${idx}].optionA = this.value" placeholder="選項A" class="border border-slate-300 rounded-xl p-2.5 text-sm md:text-base font-bold bg-white">
+                        <input type="text" value="${escapeHtml(q.optionB)}" oninput="generatedQuestions[${idx}].optionB = this.value" placeholder="選項B" class="border border-slate-300 rounded-xl p-2.5 text-sm md:text-base font-bold bg-white">
+                        <input type="text" value="${escapeHtml(q.optionC)}" oninput="generatedQuestions[${idx}].optionC = this.value" placeholder="選項C" class="border border-slate-300 rounded-xl p-2.5 text-sm md:text-base font-bold bg-white">
+                        <input type="text" value="${escapeHtml(q.optionD)}" oninput="generatedQuestions[${idx}].optionD = this.value" placeholder="選項D" class="border border-slate-300 rounded-xl p-2.5 text-sm md:text-base font-bold bg-white">
                     </div>
                 `;
                 container.appendChild(card);
@@ -531,7 +516,7 @@
                 alert('寫入失敗：' + err.message);
             } finally {
                 btn.disabled = false;
-                btn.innerText = '💾 直接使用（儲存進百科資料庫）';
+                btn.innerText = '💾 直接使用';
             }
         }
 
@@ -670,16 +655,16 @@
                 container.innerHTML = '';
                 currentCatalog.forEach(item => {
                     const row = document.createElement('label');
-                    row.className = 'flex items-center justify-between p-3.5 rounded-2xl border-2 border-slate-200 hover:border-rose-300 bg-slate-50 cursor-pointer';
+                    row.className = 'flex items-center justify-between p-4 rounded-2xl border-2 border-slate-200 hover:border-rose-300 bg-slate-50 cursor-pointer';
                     row.innerHTML = `
                         <div class="flex items-center gap-3">
                             <input type="checkbox" class="delete-tag-cb w-5 h-5 accent-rose-600" value="${escapeHtml(item.tag)}">
                             <div>
-                                <div class="font-black text-slate-900 text-base">${escapeHtml(item.tag)}</div>
-                                <div class="text-xs text-slate-500 font-bold">分頁：${escapeHtml(item.sheetName)}・更新：${escapeHtml(item.updatedAt || '-')}</div>
+                                <div class="font-black text-slate-900 text-lg md:text-xl">${escapeHtml(item.tag)}</div>
+                                <div class="text-xs md:text-sm text-slate-500 font-bold">分頁：${escapeHtml(item.sheetName)}・更新：${escapeHtml(item.updatedAt || '-')}</div>
                             </div>
                         </div>
-                        <span class="text-xs font-black bg-rose-100 text-rose-800 px-3 py-1 rounded-full">${item.count} 題</span>
+                        <span class="text-sm font-black bg-rose-100 text-rose-800 px-3.5 py-1 rounded-full">${item.count} 題</span>
                     `;
                     container.appendChild(row);
                 });
