@@ -190,7 +190,6 @@
     .option-btn.correct { background: rgba(34, 197, 94, 0.25); border-color: var(--success); }
     .option-btn.wrong { background: rgba(239, 68, 68, 0.25); border-color: var(--danger); }
 
-    /* 頒獎畫面 */
     .award-header {
       text-align: center;
       margin-bottom: 24px;
@@ -258,7 +257,6 @@
   </header>
 
   <main>
-    <!-- 準備畫面 -->
     <section class="panel screen active" id="setupScreen">
       <h2 style="margin-top:0;">選擇題庫與參賽者</h2>
       <div class="bank-grid" id="bankSelectionGrid">
@@ -283,7 +281,6 @@
       <button class="start-btn" id="startGameBtn" type="button">🔥 開始競賽</button>
     </section>
 
-    <!-- 競賽畫面 -->
     <section class="panel screen" id="gameScreen">
       <div class="scoreboard" id="liveScoreboard"></div>
 
@@ -308,7 +305,6 @@
       </div>
     </section>
 
-    <!-- 頒獎畫面 -->
     <section class="panel screen" id="awardScreen">
       <div class="award-header">
         <h1 class="award-title">🎉 競賽圓滿落幕・頒獎典禮 🎉</h1>
@@ -334,7 +330,7 @@
   </main>
 
   <script>
-    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbz_REPLACE_WITH_YOUR_EXEC_URL/exec';
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxHR3W6PewbTLhyvb_Nk1rF4leS17swJz-PXISZLZATVbWV8PNx5ai66DhInrBFhT4Zcw/exec';
 
     let questionsPool = [];
     let currentIndex = 0;
@@ -480,11 +476,9 @@
         }
       });
 
-      // 頒獎畫面播放 15 秒瑪利歐一代過關音效 + 施放 15 秒全螢幕煙火
       AwardCelebration.start(15000);
     }
 
-    // === 頒獎慶祝：15 秒瑪利歐一代過關音效 + 15 秒全螢幕煙火 ===
     const AwardCelebration = (() => {
       const DURATION_MS = 15000;
       let audioCtx = null;
