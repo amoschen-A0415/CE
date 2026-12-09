@@ -43,6 +43,9 @@
 </head>
 <body class="min-h-screen w-screen flex flex-col justify-between overflow-x-hidden">
 
+    <!-- 背景音樂音訊元件（同根目錄 Two_Coins_Left.mp3） -->
+    <audio id="bgm-audio" src="Two_Coins_Left.mp3" loop preload="auto"></audio>
+
     <!-- 頂部 Header -->
     <header id="main-header" class="w-full px-6 py-3 border-b-2 border-blue-200 bg-white/95 backdrop-blur-md flex flex-wrap justify-between items-center gap-2 z-10 flex-shrink-0 shadow-sm">
         <div class="flex items-center space-x-3">
@@ -52,8 +55,8 @@
             </h1>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
-            <span id="db-status-badge" class="px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-blue-50 border-2 border-blue-300 text-blue-900">
-                ⏳ 尚未設定百科資料庫網址
+            <span id="db-status-badge" class="px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-emerald-50 border-2 border-emerald-400 text-emerald-800">
+                🔗 已連線百科資料庫
             </span>
             <button onclick="openApiConfigModal()" class="px-3 py-1 rounded-full text-xs md:text-sm font-black bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 cursor-pointer">
                 ⚙️ 資料庫連線設定
@@ -68,22 +71,21 @@
     <main class="flex-grow flex items-center justify-center p-3 md:p-5 relative">
 
         <!-- 1. 主畫面：左半邊 QR，右半邊上方參與人數與人名、下方重點規則說明 -->
-        <div id="view-lobby" class="w-full max-w-[96vw] min-h-[78vh] bg-white/95 border-2 border-blue-200 rounded-3xl p-4 md:p-6 academy-card flex flex-col justify-between">
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch flex-grow">
-                <!-- 左半邊：QR Code -->
-                <div class="md:col-span-5 lg:col-span-6 flex flex-col items-center justify-center border-b-2 md:border-b-0 md:border-r-2 border-dashed border-slate-300 pr-0 md:pr-6 pb-4 md:pb-0 text-center">
+        <div id="view-lobby" class="w-full max-w-[96vw] min-h-[80vh] bg-white/95 border-2 border-blue-200 rounded-3xl p-4 md:p-6 academy-card flex flex-col justify-between">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center flex-grow">
+                <!-- 左半邊：放大 QR Code（參照 01安得烈食物銀行知識大亂鬥20261015.html） -->
+                <div class="md:col-span-6 lg:col-span-7 flex flex-col items-center justify-center border-b-2 md:border-b-0 md:border-r-2 border-dashed border-slate-300 pr-0 md:pr-6 pb-4 md:pb-0 text-center">
                     <div class="mb-3 px-5 py-1.5 bg-blue-50 text-blue-900 font-black rounded-full border-2 border-blue-300 text-base md:text-lg shadow-sm">
                         📱 掃描左側 QR Code 加入作答
                     </div>
-                    <div class="p-4 bg-gradient-to-br from-blue-600 via-teal-500 to-amber-500 rounded-3xl shadow-xl border-4 border-white">
-                        <div id="qrcode" class="bg-white p-3 rounded-2xl border-2 border-slate-200 flex items-center justify-center"></div>
+                    <div class="p-5 bg-gradient-to-br from-blue-600 via-teal-500 to-amber-500 rounded-3xl shadow-2xl border-4 border-white transition-transform hover:scale-[1.01] duration-300">
+                        <div id="qrcode" class="bg-white p-4 rounded-2xl border-2 border-slate-200 flex items-center justify-center"></div>
                     </div>
-                    <p id="join-url-preview" class="mt-2 text-xs text-slate-400 break-all max-w-md"></p>
+                    <p id="join-url-preview" class="mt-2 text-xs text-slate-400 break-all max-w-lg"></p>
                 </div>
 
                 <!-- 右半邊：上方參與人數與人名、下方重點規則說明 -->
-                <div class="md:col-span-7 lg:col-span-6 flex flex-col justify-between gap-4 pl-0 md:pl-2">
-                    <!-- 右半邊 / 上方：參與人數與人名 -->
+                <div class="md:col-span-6 lg:col-span-5 flex flex-col justify-between gap-4 pl-0 md:pl-2">
                     <div class="flex flex-col flex-grow min-h-[180px]">
                         <h2 class="text-xl md:text-2xl font-black text-blue-900 mb-2 flex items-center justify-between">
                             <span class="flex items-center gap-2">🎒 已報到參賽選手</span>
@@ -96,7 +98,6 @@
                         </div>
                     </div>
 
-                    <!-- 右半邊 / 下方：重點規則說明 -->
                     <div class="w-full bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 text-sm text-slate-700 space-y-1.5">
                         <div class="font-black text-amber-700 text-base flex items-center gap-1.5 border-b border-slate-200 pb-1">
                             📜 重點規則說明
@@ -106,7 +107,6 @@
                         <p><strong class="text-amber-700">3. 賽制與頒獎：</strong> 單一賽程不設初賽/決賽；個人賽取前三名頒獎，紅白團體賽以得勝團體分數及成員決勝。</p>
                     </div>
 
-                    <!-- 進入選擇畫面按鈕 -->
                     <div class="w-full pt-1">
                         <button id="btn-go-select" onclick="openSelectionScreen()" class="academy-btn w-full py-3.5 text-xl md:text-2xl font-black text-white bg-gradient-to-r from-blue-600 via-teal-600 to-emerald-600 rounded-2xl hover:brightness-110 border-2 border-blue-900 cursor-pointer">
                             🎯 前往選擇題庫與賽制
@@ -116,7 +116,7 @@
             </div>
         </div>
 
-        <!-- 2. 選擇畫面：題庫標籤(唯一)(勾選、分頁)、題數下拉、個人賽/紅白團體賽 -->
+        <!-- 2. 選擇畫面 -->
         <div id="view-selection" class="hidden w-full max-w-5xl bg-white/95 border-2 border-blue-200 rounded-3xl p-5 md:p-7 academy-card flex flex-col justify-between gap-5">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-3">
                 <div>
@@ -135,7 +135,6 @@
                 </div>
             </div>
 
-            <!-- 唯一題庫標籤勾選區（支援分頁） -->
             <div class="space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="font-black text-slate-800 text-base">
@@ -149,7 +148,6 @@
                 </div>
             </div>
 
-            <!-- 題數下拉選單 & 個人賽/紅白團體賽 -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-blue-50/70 p-4 rounded-2xl border-2 border-blue-200">
                 <div class="flex flex-col gap-1.5">
                     <label for="select-question-count" class="font-black text-slate-800 text-sm">2. 選擇出題題數</label>
@@ -185,1023 +183,37 @@
         </div>
 
         <!-- 4. 遊戲主畫面 -->
-        <div id="view-game" class="hidden w-full h-full max-h-[92vh] grid-cols-1 md:grid-cols-12 gap-4">
-            <!-- 左側：排行榜與團體分數 -->
-            <div class="md:col-span-4 lg:col-span-3 bg-white/95 border-2 border-blue-200 rounded-3xl p-3 academy-card flex flex-col justify-between max-h-[88vh]">
-                <div class="overflow-hidden flex flex-col h-full">
-                    <h3 class="text-slate-800 text-xl font-black mb-2 flex items-center justify-between border-b-2 border-slate-200 pb-2">
-                        <span>🔥 即時排行榜</span>
-                        <span id="game-total-players-badge" class="text-sm bg-blue-50 text-blue-800 px-3 py-1 rounded-full border border-blue-300">0 人</span>
-                    </h3>
-                    <div id="team-scoreboard" class="hidden grid-cols-2 gap-2 mb-3">
-                        <div class="bg-rose-50 border-2 border-rose-400 p-2 rounded-2xl text-center">
-                            <span class="text-xs font-black text-rose-800 block">🔴 紅隊總分</span>
-                            <span id="team-red-score-display" class="text-2xl font-black text-rose-950">0</span>
+        <div id="view-game" class="hidden w-full h-full max-h-[94vh] grid-cols-1 md:grid-cols-12 gap-4">
+            <!-- 左側：實時排行榜 + 下方背景音樂音量調控 -->
+            <div class="md:col-span-4 lg:col-span-3 flex flex-col justify-between gap-3 max-h-[90vh]">
+                <div class="bg-white/95 border-2 border-blue-200 rounded-3xl p-3 academy-card flex flex-col justify-between overflow-hidden flex-grow">
+                    <div class="overflow-hidden flex flex-col h-full">
+                        <h3 class="text-slate-800 text-xl font-black mb-2 flex items-center justify-between border-b-2 border-slate-200 pb-2">
+                            <span>🔥 實時排行榜</span>
+                            <span id="game-total-players-badge" class="text-sm bg-blue-50 text-blue-800 px-3 py-1 rounded-full border border-blue-300">0 人</span>
+                        </h3>
+                        <div id="team-scoreboard" class="hidden grid-cols-2 gap-2 mb-3">
+                            <div class="bg-rose-50 border-2 border-rose-400 p-2 rounded-2xl text-center">
+                                <span class="text-xs font-black text-rose-800 block">🔴 紅隊總分</span>
+                                <span id="team-red-score-display" class="text-2xl font-black text-rose-950">0</span>
+                            </div>
+                            <div class="bg-blue-50 border-2 border-blue-400 p-2 rounded-2xl text-center">
+                                <span class="text-xs font-black text-blue-800 block">⚪ 白隊總分</span>
+                                <span id="team-white-score-display" class="text-2xl font-black text-blue-950">0</span>
+                            </div>
                         </div>
-                        <div class="bg-blue-50 border-2 border-blue-400 p-2 rounded-2xl text-center">
-                            <span class="text-xs font-black text-blue-800 block">⚪ 白隊總分</span>
-                            <span id="team-white-score-display" class="text-2xl font-black text-blue-950">0</span>
-                        </div>
+                        <div id="players-dashboard" class="flex flex-col space-y-2 overflow-y-auto flex-grow pr-1"></div>
                     </div>
-                    <div id="players-dashboard" class="flex flex-col space-y-2 overflow-y-auto flex-grow pr-1"></div>
-                </div>
-                <div class="mt-2 pt-2 border-t-2 border-slate-200 text-right">
-                    <span id="round-status-hint" class="text-teal-700 font-black text-sm md:text-base">等待第一個答案送出...</span>
-                </div>
-            </div>
-
-            <!-- 右側：題目與選項 -->
-            <div class="md:col-span-8 lg:col-span-9 bg-white/95 border-2 border-teal-200 rounded-3xl p-5 md:p-7 academy-card flex flex-col justify-between">
-                <div>
-                    <div class="w-full bg-slate-200 h-4 rounded-full mb-4 overflow-hidden border border-slate-300">
-                        <div id="timer-bar" class="h-full bg-gradient-to-r from-blue-600 via-teal-500 to-amber-500 w-full transition-all duration-100 ease-linear"></div>
-                    </div>
-                    <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <span id="question-number" class="text-blue-900 bg-blue-50 px-4 py-1 rounded-full border border-blue-300 font-black text-lg md:text-2xl">QUESTION 01/10</span>
-                            <span id="game-active-category-badge" class="text-teal-900 bg-teal-50 px-3.5 py-1 rounded-full border border-teal-300 font-black text-xs md:text-base"></span>
-                        </div>
-                        <span id="timer-text" class="text-2xl md:text-4xl font-black text-rose-600">⏱️ 首答後 5s</span>
-                    </div>
-                    <div class="w-full py-3 px-5 mb-4 bg-slate-50 rounded-2xl border-l-8 border-blue-600">
-                        <h2 id="question-text" class="text-2xl md:text-3xl lg:text-4xl font-black text-slate-800 leading-snug">題目載入中...</h2>
-                    </div>
-                </div>
-                <div id="options-container" class="grid grid-cols-1 gap-3 w-full my-auto"></div>
-            </div>
-        </div>
-
-        <!-- 5. 最後頒獎畫面 -->
-        <div id="view-result" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-md p-4 md:p-6">
-            <div class="w-full max-w-7xl h-full max-h-[92vh] bg-[#EEF2F6] border-4 border-amber-400 rounded-3xl p-5 md:p-7 flex flex-col justify-between shadow-2xl overflow-hidden">
-                <div class="flex items-center justify-between mb-2">
-                    <h2 class="text-2xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-600 via-orange-600 to-rose-600">
-                        🏆 最終頒獎典禮 🏆
-                    </h2>
-                    <button onclick="location.reload()" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-black text-sm hover:bg-blue-700 cursor-pointer">
-                        🔄 回到大廳再開一局
-                    </button>
-                </div>
-
-                <div id="result-solo-layout" class="grid grid-cols-1 md:grid-cols-12 gap-5 flex-grow overflow-hidden my-2">
-                    <div class="md:col-span-3 bg-white rounded-2xl p-4 border-2 border-slate-200 flex flex-col overflow-hidden">
-                        <div class="flex justify-between items-center mb-3 border-b-2 border-slate-200 pb-2">
-                            <span class="font-black text-lg text-slate-800">其他名次（左）</span>
-                            <span id="result-left-count" class="text-xs bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full font-black">0 人</span>
-                        </div>
-                        <div id="result-left-list" class="space-y-2 overflow-y-auto pr-1 flex-grow"></div>
-                    </div>
-
-                    <div class="md:col-span-6 bg-white border-4 border-amber-400 rounded-3xl p-5 flex flex-col items-center justify-center text-center overflow-y-auto">
-                        <span class="text-amber-800 font-black tracking-widest text-sm mb-2 bg-amber-100 px-4 py-1 rounded-full border border-amber-300">TOP 3 榮耀榜</span>
-                        <div id="top3-container" class="w-full flex flex-col items-center space-y-3 my-auto"></div>
-                    </div>
-
-                    <div class="md:col-span-3 bg-white rounded-2xl p-4 border-2 border-slate-200 flex flex-col overflow-hidden">
-                        <div class="flex justify-between items-center mb-3 border-b-2 border-slate-200 pb-2">
-                            <span class="font-black text-lg text-slate-800">其他名次（右）</span>
-                            <span id="result-right-count" class="text-xs bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full font-black">0 人</span>
-                        </div>
-                        <div id="result-right-list" class="space-y-2 overflow-y-auto pr-1 flex-grow"></div>
+                    <div class="mt-2 pt-2 border-t-2 border-slate-200 text-right">
+                        <span id="round-status-hint" class="text-teal-700 font-black text-sm md:text-base">等待第一個答案送出...</span>
                     </div>
                 </div>
 
-                <div id="result-team-layout" class="hidden flex-grow overflow-y-auto my-2 bg-white border-4 border-amber-400 rounded-3xl p-6 flex flex-col items-center justify-center text-center">
-                    <div id="team-champion-content" class="w-full max-w-3xl space-y-4"></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- 手機端 - 玩家答題控制器 -->
-        <div id="view-player-mobile" class="hidden fixed inset-0 z-50 bg-[#EEF2F6] p-4 flex-col justify-between overflow-hidden">
-            <div id="mobile-top-bar" class="text-center space-y-1 flex-shrink-0 bg-white p-3 rounded-2xl border-2 border-blue-300 shadow-sm">
-                <span class="text-3xl">📚</span>
-                <h2 class="text-2xl font-black text-blue-900">全能大百科答題器</h2>
-                <p id="player-mobile-name" class="text-teal-700 font-bold text-base">正在連線大螢幕...</p>
-                <div id="mobile-team-badge" class="hidden text-sm font-black px-3 py-1 rounded-full w-max mx-auto border-2"></div>
-                <div id="mobile-question-banner" class="hidden bg-blue-50 border-2 border-blue-400 py-1.5 px-4 rounded-xl text-blue-900 font-black text-lg mt-2">
-                    第 1 題
-                </div>
-            </div>
-
-            <div id="mobile-join-form" class="space-y-4 bg-white p-6 rounded-3xl border-2 border-blue-300 my-auto shadow-lg">
-                <label class="block text-center font-black text-slate-700 text-lg">請輸入座號或暱稱</label>
-                <input type="text" id="mobile-name-input" maxlength="10" placeholder="請輸入您的名字..."
-                    class="w-full bg-slate-50 border-2 border-slate-300 p-4 rounded-2xl text-center text-slate-800 text-xl font-black focus:border-blue-600 outline-none">
-                <button id="btn-mobile-join" class="academy-btn w-full py-4 bg-gradient-to-r from-blue-600 to-teal-600 text-white font-black text-xl rounded-2xl border-2 border-blue-900">
-                    🙋 確認參賽
-                </button>
-            </div>
-
-            <div id="mobile-answers-grid" class="hidden grid-cols-2 gap-4 w-full h-full max-h-[60vh] my-auto items-stretch p-1">
-                <button id="mobile-btn-0" onclick="mobileSubmitAnswer(0)" class="mobile-answer-btn academy-btn w-full h-full bg-blue-600 rounded-2xl text-5xl font-black text-white flex items-center justify-center border-2 border-blue-900">A</button>
-                <button id="mobile-btn-1" onclick="mobileSubmitAnswer(1)" class="mobile-answer-btn academy-btn w-full h-full bg-teal-600 rounded-2xl text-5xl font-black text-white flex items-center justify-center border-2 border-teal-900">B</button>
-                <button id="mobile-btn-2" onclick="mobileSubmitAnswer(2)" class="mobile-answer-btn academy-btn w-full h-full bg-amber-500 rounded-2xl text-5xl font-black text-white flex items-center justify-center border-2 border-amber-700">C</button>
-                <button id="mobile-btn-3" onclick="mobileSubmitAnswer(3)" class="mobile-answer-btn academy-btn w-full h-full bg-rose-600 rounded-2xl text-5xl font-black text-white flex items-center justify-center border-2 border-rose-900">D</button>
-            </div>
-
-            <div id="mobile-final-result" class="hidden my-auto flex-col items-center justify-center space-y-3 text-center bg-white border-4 border-amber-400 p-6 rounded-3xl shadow-xl w-full">
-                <span class="text-6xl" id="mobile-result-icon">🏆</span>
-                <h2 class="text-2xl font-black text-amber-800">遊戲最終結算</h2>
-                <div id="mobile-result-body" class="text-lg font-black text-slate-800 space-y-1"></div>
-            </div>
-
-            <div id="mobile-status-text" class="text-center text-slate-600 font-black py-1 text-sm flex-shrink-0">
-                連線成功！請輸入暱稱完成登錄
-            </div>
-        </div>
-    </main>
-
-    <!-- Apps Script 網址設定視窗 -->
-    <div id="api-config-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl border-2 border-blue-300 max-w-xl w-full p-6 space-y-4 shadow-2xl">
-            <h3 class="text-xl font-black text-blue-900">🔗 設定「百科資料庫」Apps Script 網址</h3>
-            <p class="text-sm text-slate-600">請貼上 Google Apps Script 部署後的 Web App 網址（以 <code class="bg-slate-100 px-1 rounded">/exec</code> 結尾）。設定會自動儲存在本機瀏覽器。</p>
-            <input type="url" id="input-gas-url" placeholder="https://script.google.com/macros/s/xxxxx/exec"
-                class="w-full border-2 border-slate-300 rounded-xl p-3 text-sm font-bold focus:border-blue-600 outline-none">
-            <div class="flex justify-end gap-2">
-                <button onclick="closeApiConfigModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">取消</button>
-                <button onclick="saveApiConfigUrl()" class="px-5 py-2 rounded-xl bg-blue-600 text-white font-black text-sm cursor-pointer">儲存並載入目錄</button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        const STORAGE_KEY_GAS_URL = 'omnipedia_gas_url';
-        const TAGS_PER_PAGE = 9;
-
-        const DEMO_CATALOG = [
-            { sheetName: '示範_安得烈', tag: '安得烈慈善協會', count: 6, updatedAt: '示範資料' },
-            { sheetName: '示範_三年級國文', tag: '三年級國文', count: 6, updatedAt: '示範資料' },
-            { sheetName: '示範_五年級英文', tag: '五年級英文', count: 6, updatedAt: '示範資料' }
-        ];
-
-        const DEMO_QUESTIONS_BY_TAG = {
-            '安得烈慈善協會': [
-                { question: '安得烈慈善協會的愛心碼是幾號？', options: ['786', '520', '918', '168'], answer: 0 },
-                { question: '安得烈慈善協會長期關懷哪一類孩童的成長需求？', options: ['弱勢與兒少家庭', '深海鯨豚保育', '太空衛星發射', '極地冰川探勘'], answer: 0 },
-                { question: '下列哪一項最符合公益行動的精神？', options: ['主動關懷並分享資源', '事不關己冷眼旁觀', '浪費食物不加珍惜', '只顧自己不管他人'], answer: 0 },
-                { question: '收到愛心物資箱時，最應該抱持什麼態度？', options: ['感恩與珍惜每一份心意', '隨意丟棄不需要的物品', '不道謝直接拿走', '與他人爭搶'], answer: 0 },
-                { question: '安得烈慈善協會透過哪種方式陪伴孩子成長？', options: ['膳糧食物箱與關懷服務', '建造遊樂園', '舉辦賽車比賽', '發行股票'], answer: 0 },
-                { question: '社區中有需要幫助的家庭時，我們可以如何發揮影響力？', options: ['向師長或公益單位通報協助', '散播不實謠言', '嘲笑對方處境', '假裝沒看見'], answer: 0 }
-            ],
-            '三年級國文': [
-                { question: '「再接再勵」中的「勵」意思是什麼？', options: ['勉勵、努力', '厲害的刀', '日曆', '力量很小'], answer: 0 },
-                { question: '「亡羊補牢」比喻什麼道理？', options: ['犯錯後及時改正還來得及', '羊不見了就不用管', '牢房要蓋得很深', '每天都要數羊'], answer: 0 },
-                { question: '「彎彎的月亮像一條小船」運用了哪一種修辭？', options: ['譬喻法', '誇飾法', '設問法', '倒反法'], answer: 0 },
-                { question: '「謙虛」的反義詞是下列哪一個？', options: ['驕傲', '禮貌', '誠實', '勇敢'], answer: 0 },
-                { question: '下列哪一個詞語用字完全正確？', options: ['迫不及待', '迫不急待', '破不及待', '迫不及代'], answer: 0 },
-                { question: '「春風輕輕地撫摸著大地」運用了哪一種修辭？', options: ['擬人法', '譬喻法', '對偶法', '借代法'], answer: 0 }
-            ],
-            '五年級英文': [
-                { question: '「Environment」的中文意思是什麼？', options: ['環境', '交通', '醫院', '音樂'], answer: 0 },
-                { question: '「She ___ to school by bus every day.」空格應填入？', options: ['goes', 'go', 'going', 'went'], answer: 0 },
-                { question: '「January」是指哪一個月份？', options: ['一月', '三月', '六月', '十月'], answer: 0 },
-                { question: '「Practice makes perfect.」的意思是？', options: ['熟能生巧', '早起鳥兒有蟲吃', '時間就是金錢', '失敗為成功之母'], answer: 0 },
-                { question: '「How much is this book?」是在詢問什麼？', options: ['這本書多少錢？', '這本書有幾頁？', '這本書是誰寫的？', '這本書在哪裡？'], answer: 0 },
-                { question: '「Recycle」的意思與下列何者最相關？', options: ['資源回收再利用', '亂丟垃圾', '砍伐森林', '浪費水電'], answer: 0 }
-            ]
-        };
-
-        let gasUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) || '';
-        let catalogList = [];
-        let selectedTags = new Set();
-        let currentTagPage = 1;
-
-        let peer = null;
-        let hostConn = null;
-        let players = [];
-        let myPlayerId = null;
-
-        let gameMode = 'solo';
-        let questionCountTarget = 10;
-        let quizDatabase = [];
-        let currentQuestionIndex = 0;
-
-        let timerInterval = null;
-        let isTransitioning = false;
-        let timerStarted = false;
-        let maxTime = 5;
-        let hasSubmittedCurrentAnswer = false;
-
-        let audioCtx = null;
-        let bgmInterval = null;
-
-        window.onload = () => {
-            const params = new URLSearchParams(window.location.search);
-            const hostId = params.get('host');
-            if (hostId) {
-                document.getElementById('main-header').classList.add('hidden');
-                document.getElementById('view-lobby').classList.add('hidden');
-                document.getElementById('view-player-mobile').classList.remove('hidden');
-                document.getElementById('view-player-mobile').classList.add('flex');
-                initMobileController(hostId);
-            } else {
-                updateDbStatusBadge();
-                initHostPeer();
-                refreshCatalogFromSheet(true);
-            }
-        };
-
-        function getGasUrl() {
-            return (localStorage.getItem(STORAGE_KEY_GAS_URL) || '').trim();
-        }
-
-        function updateDbStatusBadge(msg, isOk = false) {
-            const badge = document.getElementById('db-status-badge');
-            if (!badge) return;
-            if (msg) {
-                badge.innerText = msg;
-                badge.className = isOk
-                    ? 'px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-emerald-50 border-2 border-emerald-400 text-emerald-800'
-                    : 'px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-amber-50 border-2 border-amber-400 text-amber-800';
-                return;
-            }
-            const url = getGasUrl();
-            if (url) {
-                badge.innerText = '🔗 已設定百科資料庫';
-                badge.className = 'px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-emerald-50 border-2 border-emerald-400 text-emerald-800';
-            } else {
-                badge.innerText = '💡 示範題庫模式（可設定資料庫網址）';
-                badge.className = 'px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-amber-50 border-2 border-amber-400 text-amber-800';
-            }
-        }
-
-        function openApiConfigModal() {
-            document.getElementById('input-gas-url').value = getGasUrl();
-            document.getElementById('api-config-modal').classList.remove('hidden');
-        }
-
-        function closeApiConfigModal() {
-            document.getElementById('api-config-modal').classList.add('hidden');
-        }
-
-        function saveApiConfigUrl() {
-            const val = document.getElementById('input-gas-url').value.trim();
-            localStorage.setItem(STORAGE_KEY_GAS_URL, val);
-            gasUrl = val;
-            closeApiConfigModal();
-            updateDbStatusBadge();
-            refreshCatalogFromSheet();
-        }
-
-        async function refreshCatalogFromSheet(silent = false) {
-            const url = getGasUrl();
-            if (!url) {
-                catalogList = [...DEMO_CATALOG];
-                updateDbStatusBadge('💡 示範目錄（3組標籤）', false);
-                renderTagSelectionUI();
-                return;
-            }
-
-            try {
-                const res = await fetch(`${url}?action=catalog`);
-                const data = await res.json();
-                if (!data.ok) throw new Error(data.error || '讀取目錄失敗');
-                catalogList = Array.isArray(data.catalog) ? data.catalog : [];
-                updateDbStatusBadge(`📚 已連線目錄（${catalogList.length} 組題庫）`, true);
-                currentTagPage = 1;
-                renderTagSelectionUI();
-            } catch (err) {
-                if (!silent) {
-                    alert('讀取百科資料庫目錄失敗，暫時改用示範目錄：\n' + err.message);
-                }
-                catalogList = [...DEMO_CATALOG];
-                updateDbStatusBadge('⚠️ 連線異常，使用示範目錄', false);
-                renderTagSelectionUI();
-            }
-        }
-
-        function openSelectionScreen() {
-            document.getElementById('view-lobby').classList.add('hidden');
-            document.getElementById('view-selection').classList.remove('hidden');
-            if (catalogList.length === 0) {
-                refreshCatalogFromSheet(true);
-            } else {
-                renderTagSelectionUI();
-            }
-        }
-
-        function backToLobby() {
-            document.getElementById('view-selection').classList.add('hidden');
-            document.getElementById('view-lobby').classList.remove('hidden');
-        }
-
-        function renderTagSelectionUI() {
-            const grid = document.getElementById('tag-checkbox-grid');
-            const pager = document.getElementById('tag-pagination-controls');
-            grid.innerHTML = '';
-            pager.innerHTML = '';
-
-            if (catalogList.length === 0) {
-                grid.innerHTML = '<div class="col-span-full text-center text-slate-500 font-bold py-10">目前目錄分頁沒有題庫，請先至「大百科生成」建立題庫。</div>';
-                updateSelectedTagsSummary();
-                return;
-            }
-
-            const totalPages = Math.max(1, Math.ceil(catalogList.length / TAGS_PER_PAGE));
-            if (currentTagPage > totalPages) currentTagPage = totalPages;
-
-            const startIdx = (currentTagPage - 1) * TAGS_PER_PAGE;
-            const pageItems = catalogList.slice(startIdx, startIdx + TAGS_PER_PAGE);
-
-            pageItems.forEach(item => {
-                const checked = selectedTags.has(item.tag);
-                const label = document.createElement('label');
-                label.className = `flex items-center justify-between gap-2 p-3.5 rounded-2xl border-2 cursor-pointer transition select-none ${
-                    checked
-                        ? 'bg-blue-50 border-blue-600 shadow-sm'
-                        : 'bg-white border-slate-200 hover:border-blue-300'
-                }`;
-                label.innerHTML = `
-                    <div class="flex items-center gap-2.5 truncate">
-                        <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleTagSelection('${escapeHtml(item.tag)}', this.checked)" class="w-5 h-5 accent-blue-600 cursor-pointer">
-                        <span class="font-black text-slate-800 text-base truncate">${escapeHtml(item.tag)}</span>
-                    </div>
-                    <span class="text-xs font-black bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-0.5 rounded-full flex-shrink-0">${item.count} 題</span>
-                `;
-                grid.appendChild(label);
-            });
-
-            if (totalPages > 1) {
-                const prevBtn = document.createElement('button');
-                prevBtn.innerText = '上一頁';
-                prevBtn.disabled = currentTagPage <= 1;
-                prevBtn.className = 'px-3 py-1 rounded-lg text-xs font-black bg-white border border-slate-300 disabled:opacity-40 cursor-pointer';
-                prevBtn.onclick = () => { currentTagPage--; renderTagSelectionUI(); };
-
-                const pageInfo = document.createElement('span');
-                pageInfo.className = 'text-xs font-black text-slate-700 px-1';
-                pageInfo.innerText = `第 ${currentTagPage} / ${totalPages} 頁`;
-
-                const nextBtn = document.createElement('button');
-                nextBtn.innerText = '下一頁';
-                nextBtn.disabled = currentTagPage >= totalPages;
-                nextBtn.className = 'px-3 py-1 rounded-lg text-xs font-black bg-white border border-slate-300 disabled:opacity-40 cursor-pointer';
-                nextBtn.onclick = () => { currentTagPage++; renderTagSelectionUI(); };
-
-                pager.appendChild(prevBtn);
-                pager.appendChild(pageInfo);
-                pager.appendChild(nextBtn);
-            }
-
-            updateSelectedTagsSummary();
-        }
-
-        function toggleTagSelection(tag, isChecked) {
-            if (isChecked) selectedTags.add(tag);
-            else selectedTags.delete(tag);
-            renderTagSelectionUI();
-        }
-
-        function updateSelectedTagsSummary() {
-            const tagsArr = Array.from(selectedTags);
-            const totalQ = catalogList
-                .filter(c => selectedTags.has(c.tag))
-                .reduce((sum, c) => sum + (Number(c.count) || 0), 0);
-            document.getElementById('selected-tags-summary').innerText =
-                `已選 ${tagsArr.length} 個標籤（共 ${totalQ} 題）`;
-        }
-
-        async function fetchMergedQuestionsByTags(tagsArr) {
-            const url = getGasUrl();
-            if (!url) {
-                const pool = [];
-                tagsArr.forEach(t => {
-                    const demoQ = DEMO_QUESTIONS_BY_TAG[t] || [];
-                    demoQ.forEach(q => pool.push({ ...q, sourceTag: t }));
-                });
-                return pool;
-            }
-            const encoded = tagsArr.map(t => encodeURIComponent(t)).join(',');
-            const res = await fetch(`${url}?action=questions&tags=${encoded}`);
-            const data = await res.json();
-            if (!data.ok) throw new Error(data.error || '讀取題目失敗');
-            return Array.isArray(data.questions) ? data.questions : [];
-        }
-
-        async function startSelectedGame() {
-            const tagsArr = Array.from(selectedTags);
-            if (tagsArr.length === 0) {
-                return alert('請至少勾選 1 個題庫標籤！');
-            }
-
-            questionCountTarget = parseInt(document.getElementById('select-question-count').value, 10);
-            gameMode = document.getElementById('select-game-mode').value;
-
-            const btn = document.getElementById('btn-start-game');
-            btn.disabled = true;
-            btn.innerText = '⏳ 正在合併題庫並隨機抽題...';
-
-            try {
-                const mergedPool = await fetchMergedQuestionsByTags(tagsArr);
-                if (mergedPool.length === 0) {
-                    throw new Error('所選標籤分頁中沒有可用題目');
-                }
-
-                const shuffledPool = shuffleArray(mergedPool);
-                quizDatabase = shuffledPool.slice(0, Math.min(questionCountTarget, shuffledPool.length));
-
-                if (players.length === 0) {
-                    players.push(
-                        { id: 'ai_1', name: '🤖 智慧小幫手A', conn: null, team: null, isAI: true, aiAcc: 0.8, score: 0, streak: 0, answered: false, choice: null, answerOrder: 0 },
-                        { id: 'ai_2', name: '🤖 智慧小幫手B', conn: null, team: null, isAI: true, aiAcc: 0.65, score: 0, streak: 0, answered: false, choice: null, answerOrder: 0 }
-                    );
-                }
-
-                if (gameMode === 'team') {
-                    const shuffledPlayers = shuffleArray(players);
-                    shuffledPlayers.forEach((p, idx) => {
-                        p.team = idx % 2 === 0 ? 'red' : 'white';
-                    });
-                } else {
-                    players.forEach(p => p.team = null);
-                }
-
-                players.forEach(p => {
-                    p.score = 0;
-                    p.streak = 0;
-                    p.answered = false;
-                    p.choice = null;
-                    p.answerOrder = 0;
-                    if (p.conn) {
-                        p.conn.send({
-                            type: 'GAME_START',
-                            team: p.team,
-                            tagsLabel: tagsArr.join(' + ')
-                        });
-                    }
-                });
-
-                initAudio();
-                startBgm();
-
-                document.getElementById('view-selection').classList.add('hidden');
-                document.getElementById('main-header').classList.add('hidden');
-                document.getElementById('view-game').classList.remove('hidden');
-                document.getElementById('view-game').classList.add('grid');
-
-                const tagTitle = tagsArr.join(' + ');
-                document.getElementById('game-active-category-badge').innerText = `標籤：${tagTitle}`;
-                document.getElementById('splash-category-tag').innerText = `標籤：${tagTitle}`;
-
-                if (gameMode === 'team') {
-                    document.getElementById('team-scoreboard').classList.remove('hidden');
-                    document.getElementById('team-scoreboard').classList.add('grid');
-                }
-
-                currentQuestionIndex = 0;
-                startQuestionFlow(0);
-            } catch (err) {
-                alert('開賽失敗：' + err.message);
-            } finally {
-                btn.disabled = false;
-                btn.innerText = '🚀 開始遊戲（隨機打散出題）';
-            }
-        }
-
-        function startQuestionFlow(index) {
-            clearQuestionTimer();
-            isTransitioning = true;
-            timerStarted = false;
-
-            document.getElementById('splash-question-number').innerText = `第 ${index + 1} 題`;
-            document.getElementById('view-question-splash').classList.remove('hidden');
-
-            setTimeout(() => {
-                document.getElementById('view-question-splash').classList.add('hidden');
-                loadQuestion(index);
-            }, 900);
-        }
-
-        function loadQuestion(index) {
-            isTransitioning = false;
-            timerStarted = false;
-            maxTime = 5;
-
-            const rawQ = quizDatabase[index];
-            const correctText = rawQ.options[rawQ.answer] ?? rawQ.options[0];
-            const shuffledOpts = shuffleArray(rawQ.options);
-            const newAnsIdx = shuffledOpts.indexOf(correctText);
-
-            quizDatabase[index] = {
-                question: rawQ.question,
-                options: shuffledOpts,
-                answer: newAnsIdx >= 0 ? newAnsIdx : 0
-            };
-
-            players.forEach(p => {
-                p.answered = false;
-                p.choice = null;
-                p.answerOrder = 0;
-                if (p.conn) {
-                    p.conn.send({ type: 'NEXT_QUESTION', questionNumber: index + 1 });
-                }
-            });
-
-            document.getElementById('question-number').innerText = `QUESTION ${String(index + 1).padStart(2, '0')}/${String(quizDatabase.length).padStart(2, '0')}`;
-            document.getElementById('question-text').innerText = quizDatabase[index].question;
-            document.getElementById('timer-text').innerText = `⏱️ 倒數 ${maxTime}s`;
-            document.getElementById('timer-bar').style.width = '100%';
-            document.getElementById('round-status-hint').innerText = '等待第一個答案送出...';
-
-            renderOptions(quizDatabase[index].options);
-            renderPlayersDashboard();
-            scheduleAiAnswers(quizDatabase[index]);
-        }
-
-        function renderOptions(options) {
-            const container = document.getElementById('options-container');
-            container.innerHTML = '';
-            const labels = ['A', 'B', 'C', 'D'];
-            const boxColors = [
-                'bg-blue-50/90 border-blue-400 text-blue-950',
-                'bg-teal-50/90 border-teal-500 text-teal-950',
-                'bg-amber-50/90 border-amber-500 text-amber-950',
-                'bg-rose-50/90 border-rose-400 text-rose-950'
-            ];
-            const badgeColors = ['bg-blue-600', 'bg-teal-600', 'bg-amber-500', 'bg-rose-600'];
-
-            options.forEach((opt, i) => {
-                const div = document.createElement('div');
-                div.id = `option-item-${i}`;
-                div.className = `w-full p-4 rounded-2xl border-2 ${boxColors[i]} flex items-center gap-4 transition-all duration-300 shadow-sm`;
-                div.innerHTML = `
-                    <span class="w-12 h-12 flex-shrink-0 flex items-center justify-center rounded-xl ${badgeColors[i]} text-white font-black text-2xl">${labels[i]}</span>
-                    <span class="text-xl md:text-2xl lg:text-3xl font-black text-left">${escapeHtml(opt)}</span>
-                `;
-                container.appendChild(div);
-            });
-        }
-
-        function scheduleAiAnswers(qData) {
-            players.filter(p => p.isAI).forEach(ai => {
-                const delay = 1200 + Math.floor(Math.random() * 3200);
-                setTimeout(() => {
-                    if (isTransitioning || ai.answered) return;
-                    const isRight = Math.random() < (ai.aiAcc || 0.7);
-                    const choice = isRight ? qData.answer : [0, 1, 2, 3].filter(x => x !== qData.answer)[Math.floor(Math.random() * 3)];
-                    handleAnswerSubmission(ai.id, choice);
-                }, delay);
-            });
-        }
-
-        function handleAnswerSubmission(playerId, choice) {
-            const p = players.find(x => x.id === playerId);
-            if (!p || p.answered || isTransitioning) return;
-
-            p.answered = true;
-            p.choice = choice;
-
-            if (!timerStarted) {
-                startFirstAnswerCountdown();
-            }
-
-            renderPlayersDashboard();
-
-            if (players.every(x => x.answered)) {
-                clearQuestionTimer();
-                evaluateQuestion();
-            }
-        }
-
-        function startFirstAnswerCountdown() {
-            timerStarted = true;
-            document.getElementById('round-status-hint').innerText = '已收到首答，5 秒倒數中！';
-            const startAt = Date.now();
-            const durationMs = maxTime * 1000;
-
-            timerInterval = setInterval(() => {
-                const elapsed = Date.now() - startAt;
-                const remain = Math.max(0, durationMs - elapsed);
-                const sec = Math.ceil(remain / 1000);
-                document.getElementById('timer-text').innerText = `⏱️ 倒數 ${sec}s`;
-                document.getElementById('timer-bar').style.width = `${(remain / durationMs) * 100}%`;
-
-                if (remain <= 0) {
-                    clearQuestionTimer();
-                    evaluateQuestion();
-                }
-            }, 100);
-        }
-
-        function clearQuestionTimer() {
-            if (timerInterval) {
-                clearInterval(timerInterval);
-                timerInterval = null;
-            }
-        }
-
-        function evaluateQuestion() {
-            if (isTransitioning) return;
-            isTransitioning = true;
-
-            const qData = quizDatabase[currentQuestionIndex];
-            const correctIdx = qData.answer;
-
-            for (let i = 0; i < 4; i++) {
-                const el = document.getElementById(`option-item-${i}`);
-                if (!el) continue;
-                if (i === correctIdx) {
-                    el.classList.add('bg-emerald-100', 'border-emerald-600', 'border-4', 'scale-[1.01]');
-                } else {
-                    el.classList.add('opacity-30', 'grayscale');
-                }
-            }
-
-            // 計分：答對 20 分，答錯 0 分；連勝第 2 題 +10%（22分）、第 3 題 +20%（24分）依此類推
-            players.forEach(p => {
-                if (p.choice === correctIdx) {
-                    p.streak = (p.streak || 0) + 1;
-                    const bonusRate = Math.max(0, p.streak - 1) * 0.1;
-                    const gained = Math.round(20 * (1 + bonusRate));
-                    p.score += gained;
-                } else {
-                    p.streak = 0;
-                }
-            });
-
-            renderPlayersDashboard();
-
-            setTimeout(() => {
-                currentQuestionIndex++;
-                if (currentQuestionIndex >= quizDatabase.length) {
-                    showFinalAwardScreen();
-                } else {
-                    startQuestionFlow(currentQuestionIndex);
-                }
-            }, 1500);
-        }
-
-        function renderPlayersDashboard() {
-            const listEl = document.getElementById('players-dashboard');
-            listEl.innerHTML = '';
-            document.getElementById('game-total-players-badge').innerText = `${players.length} 人`;
-
-            if (gameMode === 'team') {
-                const redScore = players.filter(p => p.team === 'red').reduce((s, p) => s + p.score, 0);
-                const whiteScore = players.filter(p => p.team === 'white').reduce((s, p) => s + p.score, 0);
-                document.getElementById('team-red-score-display').innerText = redScore;
-                document.getElementById('team-white-score-display').innerText = whiteScore;
-            }
-
-            const sorted = [...players].sort((a, b) => b.score - a.score);
-            sorted.forEach((p, idx) => {
-                const div = document.createElement('div');
-                const teamTag = gameMode === 'team' ? (p.team === 'red' ? '🔴 ' : '⚪ ') : '';
-                const streakText = p.streak >= 2 ? `🔥連勝${p.streak} (+${(p.streak - 1) * 10}%)` : (p.streak === 1 ? '🔥連勝1' : '');
-                div.className = `p-2.5 rounded-2xl border-2 flex items-center justify-between ${p.answered ? 'border-teal-500 bg-teal-50' : 'border-slate-200 bg-slate-50'}`;
-                div.innerHTML = `
-                    <div class="truncate max-w-[65%]">
-                        <div class="font-black text-slate-800 text-base md:text-lg truncate">#${idx + 1} ${teamTag}${escapeHtml(p.name)}</div>
-                        <div class="text-xs font-black text-amber-600">${streakText || '&nbsp;'}</div>
-                    </div>
-                    <div class="text-right flex-shrink-0">
-                        <div class="font-black text-teal-800 text-xl">${p.score}</div>
-                        <div class="text-xs font-bold ${p.answered ? 'text-teal-700' : 'text-slate-400'}">${p.answered ? '✓ 已作答' : '思考中'}</div>
-                    </div>
-                `;
-                listEl.appendChild(div);
-            });
-        }
-
-        function showFinalAwardScreen() {
-            stopBgm();
-            document.getElementById('view-game').classList.add('hidden');
-            document.getElementById('view-result').classList.remove('hidden');
-
-            const sorted = [...players].sort((a, b) => b.score - a.score);
-
-            if (gameMode === 'team') {
-                document.getElementById('result-solo-layout').classList.add('hidden');
-                const teamLayout = document.getElementById('result-team-layout');
-                teamLayout.classList.remove('hidden');
-
-                const redPlayers = players.filter(p => p.team === 'red');
-                const whitePlayers = players.filter(p => p.team === 'white');
-                const redScore = redPlayers.reduce((s, p) => s + p.score, 0);
-                const whiteScore = whitePlayers.reduce((s, p) => s + p.score, 0);
-
-                let winnerTitle = '';
-                let winnerScore = 0;
-                let winnerMembers = [];
-
-                if (redScore > whiteScore) {
-                    winnerTitle = '🔴 紅旗隊 獲得勝利！';
-                    winnerScore = redScore;
-                    winnerMembers = redPlayers;
-                } else if (whiteScore > redScore) {
-                    winnerTitle = '⚪ 白旗隊 獲得勝利！';
-                    winnerScore = whiteScore;
-                    winnerMembers = whitePlayers;
-                } else {
-                    winnerTitle = '🤝 紅白雙隊平手！';
-                    winnerScore = redScore;
-                    winnerMembers = players;
-                }
-
-                const memberBadges = winnerMembers
-                    .sort((a, b) => b.score - a.score)
-                    .map(m => `<span class="px-4 py-2 rounded-2xl bg-amber-50 border-2 border-amber-300 font-black text-lg text-slate-800">${escapeHtml(m.name)}（${m.score} 分）</span>`)
-                    .join('');
-
-                document.getElementById('team-champion-content').innerHTML = `
-                    <div class="text-6xl">🏆</div>
-                    <h3 class="text-3xl md:text-5xl font-black text-amber-800">${winnerTitle}</h3>
-                    <div class="text-3xl font-black text-teal-800">得勝團體總分：${winnerScore} 分</div>
-                    <div class="pt-2">
-                        <div class="text-sm font-black text-slate-500 mb-2">得勝團體成員</div>
-                        <div class="flex flex-wrap justify-center gap-2.5">${memberBadges}</div>
-                    </div>
-                `;
-
-                players.forEach(p => {
-                    if (p.conn) {
-                        const isWinner = (redScore > whiteScore && p.team === 'red') || (whiteScore > redScore && p.team === 'white') || (redScore === whiteScore);
-                        p.conn.send({
-                            type: 'FINAL_RESULT',
-                            mode: 'team',
-                            winnerTitle: winnerTitle,
-                            winnerScore: winnerScore,
-                            userScore: p.score,
-                            isWinner: isWinner
-                        });
-                    }
-                });
-            } else {
-                document.getElementById('result-team-layout').classList.add('hidden');
-                document.getElementById('result-solo-layout').classList.remove('hidden');
-
-                const top3 = sorted.slice(0, 3);
-                const others = sorted.slice(3);
-                const medals = ['🥇 第一名', '🥈 第二名', '🥉 第三名'];
-
-                const top3Container = document.getElementById('top3-container');
-                top3Container.innerHTML = '';
-                top3.forEach((p, idx) => {
-                    const card = document.createElement('div');
-                    card.className = `w-full max-w-md p-4 rounded-2xl border-2 flex items-center justify-between ${idx === 0 ? 'bg-amber-50 border-amber-400 scale-[1.02]' : 'bg-slate-50 border-slate-300'}`;
-                    card.innerHTML = `
-                        <div class="text-left">
-                            <div class="text-xs font-black text-amber-800">${medals[idx]}</div>
-                            <div class="text-2xl font-black text-slate-900">${escapeHtml(p.name)}</div>
-                        </div>
-                        <div class="text-2xl font-black text-teal-800">${p.score} 分</div>
-                    `;
-                    top3Container.appendChild(card);
-                });
-
-                const half = Math.ceil(others.length / 2);
-                const leftOthers = others.slice(0, half);
-                const rightOthers = others.slice(half);
-
-                document.getElementById('result-left-count').innerText = `${leftOthers.length} 人`;
-                document.getElementById('result-right-count').innerText = `${rightOthers.length} 人`;
-                renderOtherRanks('result-left-list', leftOthers, 4);
-                renderOtherRanks('result-right-list', rightOthers, 4 + half);
-
-                players.forEach(p => {
-                    if (p.conn) {
-                        const rank = sorted.findIndex(x => x.id === p.id) + 1;
-                        p.conn.send({
-                            type: 'FINAL_RESULT',
-                            mode: 'solo',
-                            rank: rank,
-                            score: p.score,
-                            totalPlayers: sorted.length
-                        });
-                    }
-                });
-            }
-
-            confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
-        }
-
-        function renderOtherRanks(elId, list, startRank) {
-            const container = document.getElementById(elId);
-            container.innerHTML = '';
-            list.forEach((p, i) => {
-                const row = document.createElement('div');
-                row.className = 'p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-sm font-black';
-                row.innerHTML = `
-                    <span class="truncate text-slate-800">#${startRank + i} ${escapeHtml(p.name)}</span>
-                    <span class="text-teal-800 flex-shrink-0 ml-2">${p.score} 分</span>
-                `;
-                container.appendChild(row);
-            });
-        }
-
-        // PeerJS 大螢幕主機
-        function initHostPeer() {
-            peer = new Peer();
-            peer.on('open', (id) => {
-                const joinUrl = `${window.location.href.split('?')[0]}?host=${id}`;
-                document.getElementById('join-url-preview').innerText = joinUrl;
-                document.getElementById('qrcode').innerHTML = '';
-                new QRCode(document.getElementById('qrcode'), {
-                    text: joinUrl,
-                    width: 280,
-                    height: 280
-                });
-            });
-
-            peer.on('connection', (conn) => {
-                conn.on('open', () => {
-                    conn.on('data', (data) => {
-                        if (data.type === 'JOIN') {
-                            if (!players.some(p => p.id === data.playerId)) {
-                                players.push({
-                                    id: data.playerId,
-                                    name: data.name,
-                                    conn: conn,
-                                    team: null,
-                                    isAI: false,
-                                    score: 0,
-                                    streak: 0,
-                                    answered: false,
-                                    choice: null,
-                                    answerOrder: 0
-                                });
-                                renderLobbyPlayers();
-                            }
-                        } else if (data.type === 'SUBMIT_ANSWER') {
-                            handleAnswerSubmission(data.playerId, data.choice);
-                        }
-                    });
-
-                    conn.on('close', () => {
-                        players = players.filter(p => p.conn !== conn);
-                        renderLobbyPlayers();
-                    });
-                });
-            });
-        }
-
-        function renderLobbyPlayers() {
-            const box = document.getElementById('player-list-lobby');
-            document.getElementById('player-count-badge').innerText = `${players.length} 人`;
-            if (players.length === 0) {
-                box.innerHTML = '<div class="col-span-full text-slate-500 bg-slate-50 text-center py-6 font-bold border-2 border-dashed border-slate-300 rounded-2xl text-base">尚未有玩家連線，請使用手機或平板掃碼加入...</div>';
-                return;
-            }
-            box.innerHTML = '';
-            players.forEach(p => {
-                const item = document.createElement('div');
-                item.className = 'flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-300 text-sm font-black text-slate-800 truncate';
-                item.innerHTML = `<span>📱</span><span class="truncate">${escapeHtml(p.name)}</span>`;
-                box.appendChild(item);
-            });
-        }
-
-        // PeerJS 手機端控制器
-        function initMobileController(hostId) {
-            peer = new Peer();
-            peer.on('open', (id) => {
-                myPlayerId = 'm_' + id;
-                hostConn = peer.connect(hostId);
-                hostConn.on('open', () => {
-                    document.getElementById('player-mobile-name').innerText = '已連線至全能大百科大螢幕';
-                });
-                hostConn.on('data', (data) => {
-                    if (data.type === 'GAME_START') {
-                        document.getElementById('mobile-status-text').innerText = `遊戲開始！題庫：${data.tagsLabel}`;
-                        if (data.team) {
-                            const badge = document.getElementById('mobile-team-badge');
-                            badge.classList.remove('hidden');
-                            badge.innerText = data.team === 'red' ? '🔴 紅旗隊' : '⚪ 白旗隊';
-                            badge.className = data.team === 'red'
-                                ? 'text-sm font-black px-3 py-1 rounded-full w-max mx-auto border-2 bg-rose-50 text-rose-800 border-rose-400'
-                                : 'text-sm font-black px-3 py-1 rounded-full w-max mx-auto border-2 bg-blue-50 text-blue-800 border-blue-400';
-                        }
-                        resetMobileAnsBtns();
-                    } else if (data.type === 'NEXT_QUESTION') {
-                        const banner = document.getElementById('mobile-question-banner');
-                        banner.innerText = `第 ${data.questionNumber} 題`;
-                        banner.classList.remove('hidden');
-                        document.getElementById('mobile-status-text').innerText = '請點選答案（A / B / C / D）';
-                        resetMobileAnsBtns();
-                    } else if (data.type === 'FINAL_RESULT') {
-                        showMobileResult(data);
-                    }
-                });
-            });
-
-            document.getElementById('btn-mobile-join').addEventListener('click', () => {
-                const name = document.getElementById('mobile-name-input').value.trim();
-                if (!name) return alert('請輸入暱稱！');
-                if (hostConn && hostConn.open) {
-                    hostConn.send({ type: 'JOIN', name: name, playerId: myPlayerId });
-                    document.getElementById('player-mobile-name').innerText = `參賽選手：${name}`;
-                    document.getElementById('mobile-join-form').classList.add('hidden');
-                    document.getElementById('mobile-answers-grid').classList.remove('hidden');
-                    document.getElementById('mobile-answers-grid').classList.add('grid');
-                    document.getElementById('mobile-status-text').innerText = '已報到，等待主持人開賽...';
-                }
-            });
-        }
-
-        function mobileSubmitAnswer(idx) {
-            if (hasSubmittedCurrentAnswer) return;
-            if (hostConn && hostConn.open) {
-                hasSubmittedCurrentAnswer = true;
-                hostConn.send({ type: 'SUBMIT_ANSWER', playerId: myPlayerId, choice: idx });
-                document.getElementById('mobile-status-text').innerText = '✓ 答案已送出！';
-                for (let i = 0; i < 4; i++) {
-                    const btn = document.getElementById(`mobile-btn-${i}`);
-                    btn.disabled = true;
-                    if (i !== idx) btn.classList.add('opacity-25');
-                }
-            }
-        }
-
-        function resetMobileAnsBtns() {
-            hasSubmittedCurrentAnswer = false;
-            for (let i = 0; i < 4; i++) {
-                const btn = document.getElementById(`mobile-btn-${i}`);
-                if (btn) {
-                    btn.disabled = false;
-                    btn.classList.remove('opacity-25');
-                }
-            }
-        }
-
-        function showMobileResult(data) {
-            document.getElementById('mobile-answers-grid').classList.add('hidden');
-            document.getElementById('mobile-question-banner').classList.add('hidden');
-            document.getElementById('mobile-status-text').classList.add('hidden');
-            const box = document.getElementById('mobile-final-result');
-            box.classList.remove('hidden');
-            box.classList.add('flex');
-
-            if (data.mode === 'team') {
-                document.getElementById('mobile-result-icon').innerText = data.isWinner ? '🏆' : '👏';
-                document.getElementById('mobile-result-body').innerHTML = `
-                    <div>${escapeHtml(data.winnerTitle)}</div>
-                    <div>團體總分：${data.winnerScore} 分</div>
-                    <div class="text-teal-700">您的得分：${data.userScore} 分</div>
-                `;
-            } else {
-                document.getElementById('mobile-result-icon').innerText = data.rank <= 3 ? '🥇' : '🏅';
-                document.getElementById('mobile-result-body').innerHTML = `
-                    <div class="text-4xl text-blue-900">第 ${data.rank} 名</div>
-                    <div class="text-sm text-slate-500">共 ${data.totalPlayers} 人</div>
-                    <div class="text-teal-700 pt-1">總得分：${data.score} 分</div>
-                `;
-            }
-        }
-
-        // 簡易音效與工具函式
-        function initAudio() {
-            if (!audioCtx) {
-                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            }
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-        }
-
-        function startBgm() {
-            stopBgm();
-            const notes = [523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33];
-            let i = 0;
-            bgmInterval = setInterval(() => {
-                if (!audioCtx) return;
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(notes[i % notes.length], audioCtx.currentTime);
-                gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + 0.26);
-                i++;
-            }, 340);
-        }
-
-        function stopBgm() {
-            if (bgmInterval) {
-                clearInterval(bgmInterval);
-                bgmInterval = null;
-            }
-        }
-
-        function shuffleArray(arr) {
-            const copy = [...arr];
-            for (let i = copy.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [copy[i], copy[j]] = [copy[j], copy[i]];
-            }
-            return copy;
-        }
-
-        function escapeHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-    </script>
-</body>
-</html>
+                <!-- 實時排行榜下方：背景音樂音量調控 -->
+                <div class="bg-white/95 border-2 border-teal-200 rounded-2xl px-4 py-3 academy-card flex-shrink-0 space-y-1.5">
+                    <div class="flex items-center justify-between text-xs md:text-sm font-black text-slate-800">
+                        <span class="flex items-center gap-1.5">
+                            <i id="bgm-volume-icon" class="fa-solid fa-volume-high text-teal-600"></i>
+                            背景音樂音量（Two_Coins_Left.mp3）
+                        </span>
+                        <span id="bgm-volume-label" class="text-teal-
