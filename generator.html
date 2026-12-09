@@ -12,7 +12,6 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --primary: #2563eb;
-      --primary-hover: #1d4ed8;
       --success: #16a34a;
       --danger: #dc2626;
       --border: rgba(148, 163, 184, 0.22);
@@ -348,7 +347,6 @@
     </section>
   </main>
 
-  <!-- 驗證彈窗 -->
   <div class="modal-backdrop" id="verifyModal">
     <div class="modal-card">
       <h3 style="margin-top:0;" id="verifyTitle">安全驗證</h3>
@@ -361,7 +359,6 @@
     </div>
   </div>
 
-  <!-- GAS 網址設定彈窗 -->
   <div class="modal-backdrop" id="gasModal">
     <div class="modal-card">
       <h3 style="margin-top:0;">資料庫連線設定（GAS Web App URL）</h3>
@@ -374,7 +371,7 @@
   </div>
 
   <script>
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbz_REPLACE_WITH_YOUR_EXEC_URL/exec';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxHR3W6PewbTLhyvb_Nk1rF4leS17swJz-PXISZLZATVbWV8PNx5ai66DhInrBFhT4Zcw/exec';
     const STORAGE_GAS_KEY = 'CE_GAS_WEB_APP_URL';
     const STORAGE_FALLBACK_API_KEY = 'CE_FALLBACK_GEMINI_KEY';
     const SUBTOPICS = [
