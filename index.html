@@ -44,6 +44,7 @@
 <body class="min-h-screen w-screen flex flex-col justify-between overflow-x-hidden">
 
     <audio id="bgm-audio" src="Two_Coins_Left.mp3" loop preload="auto"></audio>
+    <audio id="award-audio" src="Victory_Lap.mp3" loop preload="auto" crossorigin="anonymous"></audio>
     <canvas id="awardFireworksCanvas" class="hidden fixed inset-0 w-screen h-screen z-[60] pointer-events-none"></canvas>
 
     <header id="main-header" class="w-full px-6 py-3 border-b-2 border-blue-200 bg-white/95 backdrop-blur-md flex flex-wrap justify-between items-center gap-2 z-10 flex-shrink-0 shadow-sm">
@@ -240,8 +241,8 @@
                         🏆 最終頒獎典禮 🏆
                     </h2>
                     <div class="flex items-center gap-2">
-                        <button onclick="AwardCelebration.start(15000)" class="px-4 py-2 rounded-xl bg-amber-500 text-white font-black text-sm hover:bg-amber-600 cursor-pointer">
-                            🎆 重播 15 秒音效與煙火
+                        <button onclick="AwardCelebration.start()" class="px-4 py-2 rounded-xl bg-amber-500 text-white font-black text-sm hover:bg-amber-600 cursor-pointer">
+                            🎆 重播頒獎音效與煙火
                         </button>
                         <button onclick="location.reload()" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-black text-sm hover:bg-blue-700 cursor-pointer">
                             🔄 回到大廳再開一局
@@ -333,6 +334,7 @@
     <script>
         const STORAGE_KEY_GAS_URL = 'omnipedia_gas_url';
         const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxHR3W6PewbTLhyvb_Nk1rF4leS17swJz-PXISZLZATVbWV8PNx5ai66DhInrBFhT4Zcw/exec';
+        const AWARD_AUDIO_FILE = 'Victory_Lap.mp3';
         const TAGS_PER_PAGE = 9;
 
         const DEMO_CATALOG = [
@@ -963,7 +965,7 @@
             }
 
             confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
-            AwardCelebration.start(15000);
+            AwardCelebration.start();
         }
 
         function renderOtherRanks(elId, list, startRank) {
@@ -980,161 +982,42 @@
             });
         }
 
-        // === 頒獎慶祝：不重複 15 秒瑪利歐過關編排 + 低沉鞭炮爆炸轟鳴 + 15 秒全螢幕煙火 ===
+        // === 頒獎慶祝：Victory_Lap.mp3 音訊起伏煙火 + 15 秒後每秒降 10% 音量 ===
         const AwardCelebration = (() => {
-            const DURATION_MS = 15000;
+            const FADE_AFTER_MS = 15000;
+            const FADE_STEP_MS = 1000;
+            const FADE_STEP_RATIO = 0.10; // 每秒降低 10%
+
+            let audioEl = null;
             let audioCtx = null;
-            let stopTimer = null;
+            let analyser = null;
+            let freqData = null;
+            let mediaSourceConnected = false;
+
             let rafId = null;
-            let spawnIntervalId = null;
+            let fadeStartTimer = null;
+            let fadeIntervalId = null;
+            let lastBurstAt = 0;
             let isRunning = false;
             let particles = [];
+            let resizeHandler = null;
 
-            const MARIO_15S_SCORE = [
-                // --- 第一樂段：經典過關主旋律 (0.0s - 5.2s) ---
-                [392.00, 0.11, 0.00, 'square'],
-                [523.25, 0.11, 0.12, 'square'],
-                [659.25, 0.11, 0.24, 'square'],
-                [783.99, 0.13, 0.36, 'square'],
-                [1046.50, 0.13, 0.50, 'square'],
-                [1318.51, 0.16, 0.65, 'square'],
-                [1567.98, 0.34, 0.83, 'square'],
-                [1318.51, 0.28, 1.20, 'square'],
-
-                [415.30, 0.11, 1.62, 'square'],
-                [523.25, 0.11, 1.74, 'square'],
-                [622.25, 0.11, 1.86, 'square'],
-                [830.61, 0.13, 1.98, 'square'],
-                [1046.50, 0.13, 2.12, 'square'],
-                [1244.51, 0.16, 2.27, 'square'],
-                [1661.22, 0.34, 2.45, 'square'],
-                [1244.51, 0.28, 2.82, 'square'],
-
-                [466.16, 0.11, 3.24, 'square'],
-                [587.33, 0.11, 3.36, 'square'],
-                [698.46, 0.11, 3.48, 'square'],
-                [932.33, 0.13, 3.60, 'square'],
-                [1174.66, 0.13, 3.74, 'square'],
-                [1396.91, 0.16, 3.89, 'square'],
-                [1760.00, 0.22, 4.08, 'square'],
-                [1864.66, 0.55, 4.33, 'square'],
-
-                // --- 第二樂段：歡慶變奏與跳躍琶音 (5.2s - 10.6s) ---
-                [523.25, 0.12, 5.20, 'square'],
-                [783.99, 0.12, 5.34, 'square'],
-                [1046.50, 0.12, 5.48, 'square'],
-                [880.00, 0.12, 5.62, 'square'],
-                [1046.50, 0.12, 5.76, 'square'],
-                [1174.66, 0.14, 5.90, 'square'],
-                [1046.50, 0.22, 6.06, 'square'],
-                [783.99, 0.20, 6.32, 'triangle'],
-
-                [587.33, 0.12, 6.65, 'square'],
-                [880.00, 0.12, 6.79, 'square'],
-                [1174.66, 0.12, 6.93, 'square'],
-                [1318.51, 0.12, 7.07, 'square'],
-                [1174.66, 0.12, 7.21, 'square'],
-                [987.77, 0.14, 7.35, 'square'],
-                [880.00, 0.26, 7.51, 'square'],
-
-                [659.25, 0.11, 7.90, 'square'],
-                [783.99, 0.11, 8.02, 'square'],
-                [987.77, 0.11, 8.14, 'square'],
-                [1318.51, 0.13, 8.26, 'square'],
-                [1567.98, 0.13, 8.41, 'square'],
-                [1318.51, 0.13, 8.56, 'square'],
-                [1174.66, 0.13, 8.71, 'square'],
-                [1046.50, 0.16, 8.86, 'square'],
-                [1174.66, 0.16, 9.04, 'square'],
-                [1318.51, 0.36, 9.22, 'square'],
-                [1174.66, 0.22, 9.62, 'square'],
-                [1046.50, 0.35, 9.88, 'square'],
-
-                // --- 第三樂段：凱旋收尾與勝利和弦 (10.6s - 15.0s) ---
-                [783.99, 0.14, 10.60, 'square'],
-                [1046.50, 0.14, 10.76, 'square'],
-                [1318.51, 0.14, 10.92, 'square'],
-                [1567.98, 0.18, 11.08, 'square'],
-                [1318.51, 0.14, 11.28, 'square'],
-                [1567.98, 0.16, 11.44, 'square'],
-                [2093.00, 0.55, 11.62, 'square'],
-
-                [130.81, 0.35, 11.62, 'triangle'],
-                [196.00, 0.35, 12.00, 'triangle'],
-                [261.63, 0.35, 12.38, 'triangle'],
-
-                [1567.98, 0.15, 12.25, 'square'],
-                [1760.00, 0.15, 12.42, 'square'],
-                [1975.53, 0.15, 12.59, 'square'],
-                [2093.00, 1.85, 12.76, 'square'],
-                [1567.98, 1.80, 12.76, 'triangle'],
-                [1046.50, 1.80, 12.76, 'triangle']
-            ];
-
-            const FIRECRACKER_BOOM_TIMES_SEC = [
-                0.75, 1.55, 2.40, 3.20, 4.25,
-                5.45, 6.25, 7.10, 7.85, 8.75, 9.55,
-                10.75, 11.55, 12.35, 13.05, 13.85
-            ];
-
-            function getMasterVolume() {
+            function getBaseVolume() {
                 const slider = document.getElementById('bgm-volume-slider');
-                const v = slider ? parseFloat(slider.value) / 100 : 0.6;
-                if (!Number.isNaN(v)) return Math.max(0.08, Math.min(0.45, v * 0.35));
-                return 0.24;
+                const raw = slider ? parseFloat(slider.value) / 100 : 0.6;
+                if (Number.isNaN(raw)) return 0.7;
+                return Math.max(0.05, Math.min(1.0, raw));
             }
 
-            function triggerDeepFirecrackerBoom(ctx, startTime, intensity = 1.0, masterVol = 0.25) {
-                const boomDuration = 0.95;
-
-                const sampleCount = Math.floor(ctx.sampleRate * boomDuration);
-                const noiseBuffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-                const data = noiseBuffer.getChannelData(0);
-                for (let i = 0; i < sampleCount; i++) {
-                    const env = Math.pow(1 - i / sampleCount, 1.65);
-                    data[i] = (Math.random() * 2 - 1) * env;
+            function setupAudioAnalyser() {
+                audioEl = document.getElementById('award-audio');
+                if (!audioEl) return null;
+                if (!audioEl.getAttribute('src')) {
+                    audioEl.src = AWARD_AUDIO_FILE;
                 }
 
-                const noiseSource = ctx.createBufferSource();
-                noiseSource.buffer = noiseBuffer;
-
-                const lowpass = ctx.createBiquadFilter();
-                lowpass.type = 'lowpass';
-                lowpass.Q.setValueAtTime(2.2, startTime);
-                lowpass.frequency.setValueAtTime(260, startTime);
-                lowpass.frequency.exponentialRampToValueAtTime(58, startTime + boomDuration);
-
-                const boomGain = ctx.createGain();
-                const peakGain = Math.min(0.75, masterVol * 1.9 * intensity);
-                boomGain.gain.setValueAtTime(0.001, startTime);
-                boomGain.gain.linearRampToValueAtTime(peakGain, startTime + 0.02);
-                boomGain.gain.exponentialRampToValueAtTime(0.0008, startTime + boomDuration);
-
-                noiseSource.connect(lowpass);
-                lowpass.connect(boomGain);
-                boomGain.connect(ctx.destination);
-                noiseSource.start(startTime);
-                noiseSource.stop(startTime + boomDuration + 0.02);
-
-                const subOsc = ctx.createOscillator();
-                const subGain = ctx.createGain();
-                subOsc.type = 'sine';
-                subOsc.frequency.setValueAtTime(115, startTime);
-                subOsc.frequency.exponentialRampToValueAtTime(32, startTime + 0.45);
-
-                subGain.gain.setValueAtTime(0.001, startTime);
-                subGain.gain.linearRampToValueAtTime(Math.min(0.65, masterVol * 1.6 * intensity), startTime + 0.015);
-                subGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.5);
-
-                subOsc.connect(subGain);
-                subGain.connect(ctx.destination);
-                subOsc.start(startTime);
-                subOsc.stop(startTime + 0.52);
-            }
-
-            function playMarioAndBoomFor15Sec(durationSec = 15) {
                 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                if (!AudioContextClass) return;
+                if (!AudioContextClass) return null;
 
                 if (!audioCtx) {
                     audioCtx = new AudioContextClass();
@@ -1143,97 +1026,134 @@
                     audioCtx.resume().catch(() => {});
                 }
 
-                const vol = getMasterVolume();
-                if (vol <= 0) return;
+                if (!analyser) {
+                    analyser = audioCtx.createAnalyser();
+                    analyser.fftSize = 256;
+                    analyser.smoothingTimeConstant = 0.72;
+                    freqData = new Uint8Array(analyser.frequencyBinCount);
+                }
 
-                const startTime = audioCtx.currentTime + 0.03;
-                const endTime = startTime + durationSec;
-
-                MARIO_15S_SCORE.forEach(([freq, dur, offset, waveType]) => {
-                    const noteStart = startTime + offset;
-                    if (noteStart >= endTime) return;
-                    const actualDur = Math.min(dur, endTime - noteStart);
-                    if (actualDur <= 0.02) return;
-
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-
-                    osc.type = waveType || 'square';
-                    osc.frequency.setValueAtTime(freq, noteStart);
-
-                    const notePeak = waveType === 'triangle' ? vol * 0.65 : vol;
-                    gain.gain.setValueAtTime(0.0001, noteStart);
-                    gain.gain.exponentialRampToValueAtTime(notePeak, noteStart + 0.015);
-                    gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + actualDur);
-
-                    osc.connect(gain);
-                    gain.connect(audioCtx.destination);
-
-                    osc.start(noteStart);
-                    osc.stop(noteStart + actualDur + 0.02);
-                });
-
-                FIRECRACKER_BOOM_TIMES_SEC.forEach((secOffset, idx) => {
-                    if (secOffset >= durationSec) return;
-                    const intensity = idx >= FIRECRACKER_BOOM_TIMES_SEC.length - 4 ? 1.25 : (0.85 + (idx % 3) * 0.15);
-                    triggerDeepFirecrackerBoom(audioCtx, startTime + secOffset, intensity, vol);
-                });
+                if (!mediaSourceConnected) {
+                    try {
+                        const source = audioCtx.createMediaElementSource(audioEl);
+                        source.connect(analyser);
+                        analyser.connect(audioCtx.destination);
+                        mediaSourceConnected = true;
+                    } catch (_) {
+                        // 若瀏覽器阻擋跨域音訊節點，仍可正常播放 audioEl 並以節奏煙火備援
+                    }
+                }
+                return analyser;
             }
 
-            function createFireworkBurst(width, height) {
+            function getAudioEnergy() {
+                if (!analyser || !freqData || !audioEl || audioEl.paused) {
+                    // 備援節奏脈動（若無法取得頻譜資料）
+                    const t = performance.now() * 0.006;
+                    return 0.35 + Math.max(0, Math.sin(t)) * 0.45;
+                }
+                analyser.getByteFrequencyData(freqData);
+                let sum = 0;
+                const count = Math.min(freqData.length, 64);
+                for (let i = 0; i < count; i++) {
+                    sum += freqData[i];
+                }
+                return Math.min(1, (sum / (count * 255)) * 1.65);
+            }
+
+            function spawnFireworkBurst(width, height, energy = 0.6) {
                 const colors = ['#ff4757', '#ffa502', '#2ed573', '#1e90ff', '#ff6b81', '#eccc68', '#70a1ff', '#ffffff'];
-                const cx = width * (0.15 + Math.random() * 0.7);
-                const cy = height * (0.15 + Math.random() * 0.45);
+                const cx = width * (0.12 + Math.random() * 0.76);
+                const cy = height * (0.12 + Math.random() * 0.46);
                 const color = colors[Math.floor(Math.random() * colors.length)];
-                const count = 46 + Math.floor(Math.random() * 26);
+                const count = Math.round(36 + energy * 48);
+                const speedScale = 0.75 + energy * 1.15;
 
                 for (let i = 0; i < count; i++) {
-                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
-                    const speed = 2.2 + Math.random() * 5.8;
+                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.22;
+                    const speed = (2.0 + Math.random() * 4.8) * speedScale;
                     particles.push({
                         x: cx,
                         y: cy,
                         vx: Math.cos(angle) * speed,
                         vy: Math.sin(angle) * speed,
                         alpha: 1,
-                        decay: 0.012 + Math.random() * 0.012,
-                        radius: 2.2 + Math.random() * 2.6,
+                        decay: 0.011 + Math.random() * 0.012,
+                        radius: 2.0 + energy * 2.2 + Math.random() * 1.6,
                         color
                     });
                 }
             }
 
-            function startFireworksFor15Sec(durationMs = DURATION_MS) {
+            function startVolumeFadeAfter15Sec(initialVolume) {
+                let multiplier = 1.0;
+
+                fadeStartTimer = setTimeout(() => {
+                    if (!isRunning || !audioEl) return;
+                    fadeIntervalId = setInterval(() => {
+                        if (!isRunning || !audioEl) {
+                            clearInterval(fadeIntervalId);
+                            return;
+                        }
+                        multiplier = Math.max(0, Number((multiplier - FADE_STEP_RATIO).toFixed(4)));
+                        audioEl.volume = Math.max(0, Math.min(1, initialVolume * multiplier));
+
+                        if (multiplier <= 0) {
+                            clearInterval(fadeIntervalId);
+                            fadeIntervalId = null;
+                            stop();
+                        }
+                    }, FADE_STEP_MS);
+                }, FADE_AFTER_MS);
+            }
+
+            function start(durationMs = FADE_AFTER_MS) {
+                stop();
+                isRunning = true;
+
+                const baseVol = getBaseVolume();
+                setupAudioAnalyser();
+
+                if (audioEl) {
+                    audioEl.volume = baseVol;
+                    audioEl.currentTime = 0;
+                    audioEl.play().catch(() => {});
+                }
+
+                startVolumeFadeAfter15Sec(durationMs === FADE_AFTER_MS ? baseVol : baseVol);
+
                 const canvas = document.getElementById('awardFireworksCanvas');
                 if (!canvas) return;
                 const ctx = canvas.getContext('2d');
 
-                const resize = () => {
+                resizeHandler = () => {
                     canvas.width = window.innerWidth;
                     canvas.height = window.innerHeight;
                 };
-                resize();
-                window.addEventListener('resize', resize);
+                resizeHandler();
+                window.addEventListener('resize', resizeHandler);
 
                 canvas.classList.remove('hidden');
                 particles = [];
-                const deadline = Date.now() + durationMs;
+                spawnFireworkBurst(canvas.width, canvas.height, 0.85);
+                lastBurstAt = performance.now();
 
-                createFireworkBurst(canvas.width, canvas.height);
-                spawnIntervalId = setInterval(() => {
-                    if (Date.now() < deadline) {
-                        createFireworkBurst(canvas.width, canvas.height);
-                        if (Math.random() > 0.4) {
-                            createFireworkBurst(canvas.width, canvas.height);
-                        }
-                    }
-                }, 550);
-
-                const render = () => {
+                const render = (now) => {
                     if (!isRunning) return;
+
                     ctx.globalCompositeOperation = 'destination-out';
                     ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
                     ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    const energy = getAudioEnergy();
+                    const burstInterval = Math.max(160, 680 - energy * 480);
+                    if (now - lastBurstAt >= burstInterval) {
+                        const bursts = energy > 0.68 ? 2 : 1;
+                        for (let b = 0; b < bursts; b++) {
+                            spawnFireworkBurst(canvas.width, canvas.height, energy);
+                        }
+                        lastBurstAt = now;
+                    }
 
                     ctx.globalCompositeOperation = 'lighter';
                     particles = particles.filter(p => p.alpha > 0.02);
@@ -1241,7 +1161,7 @@
                     particles.forEach(p => {
                         p.x += p.vx;
                         p.y += p.vy;
-                        p.vy += 0.06;
+                        p.vy += 0.055;
                         p.vx *= 0.985;
                         p.alpha -= p.decay;
 
@@ -1254,35 +1174,32 @@
                         ctx.restore();
                     });
 
-                    if (Date.now() < deadline || particles.length > 0) {
-                        rafId = requestAnimationFrame(render);
-                    } else {
-                        stop(resize);
-                    }
+                    rafId = requestAnimationFrame(render);
                 };
 
-                AwardCelebration._resizeHandler = resize;
                 rafId = requestAnimationFrame(render);
             }
 
-            function stop(resizeHandler) {
+            function stop() {
                 isRunning = false;
-                if (stopTimer) {
-                    clearTimeout(stopTimer);
-                    stopTimer = null;
+                if (fadeStartTimer) {
+                    clearTimeout(fadeStartTimer);
+                    fadeStartTimer = null;
                 }
-                if (spawnIntervalId) {
-                    clearInterval(spawnIntervalId);
-                    spawnIntervalId = null;
+                if (fadeIntervalId) {
+                    clearInterval(fadeIntervalId);
+                    fadeIntervalId = null;
                 }
                 if (rafId) {
                     cancelAnimationFrame(rafId);
                     rafId = null;
                 }
-                const handler = resizeHandler || AwardCelebration._resizeHandler;
-                if (handler) {
-                    window.removeEventListener('resize', handler);
-                    AwardCelebration._resizeHandler = null;
+                if (resizeHandler) {
+                    window.removeEventListener('resize', resizeHandler);
+                    resizeHandler = null;
+                }
+                if (audioEl) {
+                    audioEl.pause();
                 }
                 const canvas = document.getElementById('awardFireworksCanvas');
                 if (canvas) {
@@ -1290,17 +1207,6 @@
                     ctx.clearRect(0, 0, canvas.width, canvas.height);
                     canvas.classList.add('hidden');
                 }
-            }
-
-            function start(durationMs = DURATION_MS) {
-                stop();
-                isRunning = true;
-                playMarioAndBoomFor15Sec(durationMs / 1000);
-                startFireworksFor15Sec(durationMs);
-
-                stopTimer = setTimeout(() => {
-                    stop();
-                }, durationMs + 250);
             }
 
             return { start, stop };
