@@ -980,7 +980,7 @@
             });
         }
 
-        // === 頒獎慶祝：15 秒瑪利歐一代過關音效 + 15 秒全螢幕煙火 ===
+        // === 頒獎慶祝：不重複 15 秒瑪利歐過關編排 + 低沉鞭炮爆炸轟鳴 + 15 秒全螢幕煙火 ===
         const AwardCelebration = (() => {
             const DURATION_MS = 15000;
             let audioCtx = null;
@@ -990,41 +990,149 @@
             let isRunning = false;
             let particles = [];
 
-            const MARIO_CLEAR_NOTES = [
-                [392.00, 0.12, 0.00],
-                [523.25, 0.12, 0.13],
-                [659.25, 0.12, 0.26],
-                [783.99, 0.14, 0.39],
-                [1046.50, 0.14, 0.54],
-                [1318.51, 0.16, 0.70],
-                [1567.98, 0.32, 0.88],
-                [1318.51, 0.28, 1.24],
-                [415.30, 0.12, 1.65],
-                [523.25, 0.12, 1.78],
-                [622.25, 0.12, 1.91],
-                [830.61, 0.14, 2.04],
-                [1046.50, 0.14, 2.20],
-                [1244.51, 0.16, 2.36],
-                [1661.22, 0.32, 2.54],
-                [1244.51, 0.28, 2.90],
-                [466.16, 0.12, 3.30],
-                [587.33, 0.12, 3.43],
-                [698.46, 0.12, 3.56],
-                [932.33, 0.14, 3.69],
-                [1174.66, 0.14, 3.85],
-                [1396.91, 0.16, 4.01],
-                [1864.66, 0.45, 4.19]
+            const MARIO_15S_SCORE = [
+                // --- 第一樂段：經典過關主旋律 (0.0s - 5.2s) ---
+                [392.00, 0.11, 0.00, 'square'],
+                [523.25, 0.11, 0.12, 'square'],
+                [659.25, 0.11, 0.24, 'square'],
+                [783.99, 0.13, 0.36, 'square'],
+                [1046.50, 0.13, 0.50, 'square'],
+                [1318.51, 0.16, 0.65, 'square'],
+                [1567.98, 0.34, 0.83, 'square'],
+                [1318.51, 0.28, 1.20, 'square'],
+
+                [415.30, 0.11, 1.62, 'square'],
+                [523.25, 0.11, 1.74, 'square'],
+                [622.25, 0.11, 1.86, 'square'],
+                [830.61, 0.13, 1.98, 'square'],
+                [1046.50, 0.13, 2.12, 'square'],
+                [1244.51, 0.16, 2.27, 'square'],
+                [1661.22, 0.34, 2.45, 'square'],
+                [1244.51, 0.28, 2.82, 'square'],
+
+                [466.16, 0.11, 3.24, 'square'],
+                [587.33, 0.11, 3.36, 'square'],
+                [698.46, 0.11, 3.48, 'square'],
+                [932.33, 0.13, 3.60, 'square'],
+                [1174.66, 0.13, 3.74, 'square'],
+                [1396.91, 0.16, 3.89, 'square'],
+                [1760.00, 0.22, 4.08, 'square'],
+                [1864.66, 0.55, 4.33, 'square'],
+
+                // --- 第二樂段：歡慶變奏與跳躍琶音 (5.2s - 10.6s) ---
+                [523.25, 0.12, 5.20, 'square'],
+                [783.99, 0.12, 5.34, 'square'],
+                [1046.50, 0.12, 5.48, 'square'],
+                [880.00, 0.12, 5.62, 'square'],
+                [1046.50, 0.12, 5.76, 'square'],
+                [1174.66, 0.14, 5.90, 'square'],
+                [1046.50, 0.22, 6.06, 'square'],
+                [783.99, 0.20, 6.32, 'triangle'],
+
+                [587.33, 0.12, 6.65, 'square'],
+                [880.00, 0.12, 6.79, 'square'],
+                [1174.66, 0.12, 6.93, 'square'],
+                [1318.51, 0.12, 7.07, 'square'],
+                [1174.66, 0.12, 7.21, 'square'],
+                [987.77, 0.14, 7.35, 'square'],
+                [880.00, 0.26, 7.51, 'square'],
+
+                [659.25, 0.11, 7.90, 'square'],
+                [783.99, 0.11, 8.02, 'square'],
+                [987.77, 0.11, 8.14, 'square'],
+                [1318.51, 0.13, 8.26, 'square'],
+                [1567.98, 0.13, 8.41, 'square'],
+                [1318.51, 0.13, 8.56, 'square'],
+                [1174.66, 0.13, 8.71, 'square'],
+                [1046.50, 0.16, 8.86, 'square'],
+                [1174.66, 0.16, 9.04, 'square'],
+                [1318.51, 0.36, 9.22, 'square'],
+                [1174.66, 0.22, 9.62, 'square'],
+                [1046.50, 0.35, 9.88, 'square'],
+
+                // --- 第三樂段：凱旋收尾與勝利和弦 (10.6s - 15.0s) ---
+                [783.99, 0.14, 10.60, 'square'],
+                [1046.50, 0.14, 10.76, 'square'],
+                [1318.51, 0.14, 10.92, 'square'],
+                [1567.98, 0.18, 11.08, 'square'],
+                [1318.51, 0.14, 11.28, 'square'],
+                [1567.98, 0.16, 11.44, 'square'],
+                [2093.00, 0.55, 11.62, 'square'],
+
+                [130.81, 0.35, 11.62, 'triangle'],
+                [196.00, 0.35, 12.00, 'triangle'],
+                [261.63, 0.35, 12.38, 'triangle'],
+
+                [1567.98, 0.15, 12.25, 'square'],
+                [1760.00, 0.15, 12.42, 'square'],
+                [1975.53, 0.15, 12.59, 'square'],
+                [2093.00, 1.85, 12.76, 'square'],
+                [1567.98, 1.80, 12.76, 'triangle'],
+                [1046.50, 1.80, 12.76, 'triangle']
             ];
-            const PATTERN_LENGTH_SEC = 4.8;
+
+            const FIRECRACKER_BOOM_TIMES_SEC = [
+                0.75, 1.55, 2.40, 3.20, 4.25,
+                5.45, 6.25, 7.10, 7.85, 8.75, 9.55,
+                10.75, 11.55, 12.35, 13.05, 13.85
+            ];
 
             function getMasterVolume() {
                 const slider = document.getElementById('bgm-volume-slider');
                 const v = slider ? parseFloat(slider.value) / 100 : 0.6;
-                if (!Number.isNaN(v)) return Math.max(0.05, Math.min(0.45, v * 0.35));
-                return 0.22;
+                if (!Number.isNaN(v)) return Math.max(0.08, Math.min(0.45, v * 0.35));
+                return 0.24;
             }
 
-            function playMarioFanfareFor15Sec(durationSec = 15) {
+            function triggerDeepFirecrackerBoom(ctx, startTime, intensity = 1.0, masterVol = 0.25) {
+                const boomDuration = 0.95;
+
+                const sampleCount = Math.floor(ctx.sampleRate * boomDuration);
+                const noiseBuffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+                const data = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < sampleCount; i++) {
+                    const env = Math.pow(1 - i / sampleCount, 1.65);
+                    data[i] = (Math.random() * 2 - 1) * env;
+                }
+
+                const noiseSource = ctx.createBufferSource();
+                noiseSource.buffer = noiseBuffer;
+
+                const lowpass = ctx.createBiquadFilter();
+                lowpass.type = 'lowpass';
+                lowpass.Q.setValueAtTime(2.2, startTime);
+                lowpass.frequency.setValueAtTime(260, startTime);
+                lowpass.frequency.exponentialRampToValueAtTime(58, startTime + boomDuration);
+
+                const boomGain = ctx.createGain();
+                const peakGain = Math.min(0.75, masterVol * 1.9 * intensity);
+                boomGain.gain.setValueAtTime(0.001, startTime);
+                boomGain.gain.linearRampToValueAtTime(peakGain, startTime + 0.02);
+                boomGain.gain.exponentialRampToValueAtTime(0.0008, startTime + boomDuration);
+
+                noiseSource.connect(lowpass);
+                lowpass.connect(boomGain);
+                boomGain.connect(ctx.destination);
+                noiseSource.start(startTime);
+                noiseSource.stop(startTime + boomDuration + 0.02);
+
+                const subOsc = ctx.createOscillator();
+                const subGain = ctx.createGain();
+                subOsc.type = 'sine';
+                subOsc.frequency.setValueAtTime(115, startTime);
+                subOsc.frequency.exponentialRampToValueAtTime(32, startTime + 0.45);
+
+                subGain.gain.setValueAtTime(0.001, startTime);
+                subGain.gain.linearRampToValueAtTime(Math.min(0.65, masterVol * 1.6 * intensity), startTime + 0.015);
+                subGain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.5);
+
+                subOsc.connect(subGain);
+                subGain.connect(ctx.destination);
+                subOsc.start(startTime);
+                subOsc.stop(startTime + 0.52);
+            }
+
+            function playMarioAndBoomFor15Sec(durationSec = 15) {
                 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
                 if (!AudioContextClass) return;
 
@@ -1041,30 +1149,35 @@
                 const startTime = audioCtx.currentTime + 0.03;
                 const endTime = startTime + durationSec;
 
-                for (let loopStart = startTime; loopStart < endTime; loopStart += PATTERN_LENGTH_SEC) {
-                    MARIO_CLEAR_NOTES.forEach(([freq, dur, offset]) => {
-                        const noteStart = loopStart + offset;
-                        if (noteStart >= endTime) return;
-                        const actualDur = Math.min(dur, endTime - noteStart);
-                        if (actualDur <= 0.02) return;
+                MARIO_15S_SCORE.forEach(([freq, dur, offset, waveType]) => {
+                    const noteStart = startTime + offset;
+                    if (noteStart >= endTime) return;
+                    const actualDur = Math.min(dur, endTime - noteStart);
+                    if (actualDur <= 0.02) return;
 
-                        const osc = audioCtx.createOscillator();
-                        const gain = audioCtx.createGain();
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
 
-                        osc.type = 'square';
-                        osc.frequency.setValueAtTime(freq, noteStart);
+                    osc.type = waveType || 'square';
+                    osc.frequency.setValueAtTime(freq, noteStart);
 
-                        gain.gain.setValueAtTime(0.0001, noteStart);
-                        gain.gain.exponentialRampToValueAtTime(vol, noteStart + 0.015);
-                        gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + actualDur);
+                    const notePeak = waveType === 'triangle' ? vol * 0.65 : vol;
+                    gain.gain.setValueAtTime(0.0001, noteStart);
+                    gain.gain.exponentialRampToValueAtTime(notePeak, noteStart + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + actualDur);
 
-                        osc.connect(gain);
-                        gain.connect(audioCtx.destination);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
 
-                        osc.start(noteStart);
-                        osc.stop(noteStart + actualDur + 0.02);
-                    });
-                }
+                    osc.start(noteStart);
+                    osc.stop(noteStart + actualDur + 0.02);
+                });
+
+                FIRECRACKER_BOOM_TIMES_SEC.forEach((secOffset, idx) => {
+                    if (secOffset >= durationSec) return;
+                    const intensity = idx >= FIRECRACKER_BOOM_TIMES_SEC.length - 4 ? 1.25 : (0.85 + (idx % 3) * 0.15);
+                    triggerDeepFirecrackerBoom(audioCtx, startTime + secOffset, intensity, vol);
+                });
             }
 
             function createFireworkBurst(width, height) {
@@ -1072,11 +1185,11 @@
                 const cx = width * (0.15 + Math.random() * 0.7);
                 const cy = height * (0.15 + Math.random() * 0.45);
                 const color = colors[Math.floor(Math.random() * colors.length)];
-                const count = 42 + Math.floor(Math.random() * 24);
+                const count = 46 + Math.floor(Math.random() * 26);
 
                 for (let i = 0; i < count; i++) {
                     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
-                    const speed = 2 + Math.random() * 5.5;
+                    const speed = 2.2 + Math.random() * 5.8;
                     particles.push({
                         x: cx,
                         y: cy,
@@ -1084,7 +1197,7 @@
                         vy: Math.sin(angle) * speed,
                         alpha: 1,
                         decay: 0.012 + Math.random() * 0.012,
-                        radius: 2 + Math.random() * 2.5,
+                        radius: 2.2 + Math.random() * 2.6,
                         color
                     });
                 }
@@ -1110,7 +1223,7 @@
                 spawnIntervalId = setInterval(() => {
                     if (Date.now() < deadline) {
                         createFireworkBurst(canvas.width, canvas.height);
-                        if (Math.random() > 0.45) {
+                        if (Math.random() > 0.4) {
                             createFireworkBurst(canvas.width, canvas.height);
                         }
                     }
@@ -1182,12 +1295,12 @@
             function start(durationMs = DURATION_MS) {
                 stop();
                 isRunning = true;
-                playMarioFanfareFor15Sec(durationMs / 1000);
+                playMarioAndBoomFor15Sec(durationMs / 1000);
                 startFireworksFor15Sec(durationMs);
 
                 stopTimer = setTimeout(() => {
                     stop();
-                }, durationMs + 150);
+                }, durationMs + 250);
             }
 
             return { start, stop };
