@@ -226,7 +226,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                             <div>
                                 <h4 id="ai-preview-title" class="text-lg md:text-xl font-black text-blue-950">題庫一覽（可逐題修改）</h4>
-                                <p class="text-xs font-bold text-slate-500">可直接在下方修改題目、選項 A～D 與正確答案，再選擇「直接使用」或「匯出修改」</p>
+                                <p class="text-xs font-bold text-slate-500">可直接在下方修改題目、A～D 選項與正確答案，再選擇「直接使用」或「匯出修改」</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <button onclick="addEditableQuestionRow('ai')" class="px-3.5 py-2 rounded-xl text-xs md:text-sm font-black bg-white hover:bg-slate-100 text-blue-900 border-2 border-blue-300 cursor-pointer">
@@ -675,11 +675,27 @@
                 return;
             }
 
+            const optionDefs = [
+                { letter: 'A', field: 'optionA' },
+                { letter: 'B', field: 'optionB' },
+                { letter: 'C', field: 'optionC' },
+                { letter: 'D', field: 'optionD' }
+            ];
+
             container.innerHTML = list.map((q, idx) => {
                 const isValid = validateQuestionItem(q);
+                const optionInputsHtml = optionDefs.map(opt => `
+                    <div class="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5">
+                        <span class="font-black text-sm text-blue-800 w-5 text-center flex-shrink-0">${opt.letter}.</span>
+                        <input type="text" value="${escapeHtml(q[opt.field])}" placeholder="選項 ${opt.letter}"
+                            oninput="updateQuestionField('${mode}', ${idx}, '${opt.field}', this.value)"
+                            class="w-full bg-transparent text-sm font-bold text-slate-900 outline-none">
+                    </div>
+                `).join('');
+
                 return `
                     <div class="p-4 rounded-2xl bg-white border-2 ${isValid ? 'border-slate-200' : 'border-rose-400'} space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="font-black text-sm text-blue-900">第 ${idx + 1} 題 ${isValid ? '' : '<span class="text-rose-600">（欄位未完整或答案不合法）</span>'}</span>
                             <div class="flex items-center gap-2">
                                 <label class="text-xs font-black text-slate-700">正確答案：</label>
@@ -699,18 +715,7 @@
                             oninput="updateQuestionField('${mode}', ${idx}, 'question', this.value)"
                             class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-900">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <input type="text" value="${escapeHtml(q.optionA)}" placeholder="選項 A"
-                                oninput="updateQuestionField('${mode}', ${idx}, 'optionA', this.value)"
-                                class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-bold">
-                            <input type="text" value="${escapeHtml(q.optionB)}" placeholder="選項 B"
-                                oninput="updateQuestionField('${mode}', ${idx}, 'optionB', this.value)"
-                                class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-bold">
-                            <input type="text" value="${escapeHtml(q.optionC)}" placeholder="選項 C"
-                                oninput="updateQuestionField('${mode}', ${idx}, 'optionC', this.value)"
-                                class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-bold">
-                            <input type="text" value="${escapeHtml(q.optionD)}" placeholder="選項 D"
-                                oninput="updateQuestionField('${mode}', ${idx}, 'optionD', this.value)"
-                                class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-bold">
+                            ${optionInputsHtml}
                         </div>
                     </div>
                 `;
@@ -790,7 +795,7 @@
                 return;
             }
             if (!aiEditableQuestions.length || !aiEditableQuestions.every(validateQuestionItem)) {
-                alert('請確認每一題皆具備完整題目、四個選項與合法正確答案（A～D）！');
+                alert('請確認每一題皆具備完整題目、A～D 選項與合法正確答案！');
                 return;
             }
 
@@ -926,7 +931,7 @@
 
                 if (parsed.length === 0 || invalidCount > 0) {
                     msgBox.className = 'p-3.5 rounded-2xl text-sm font-black bg-rose-50 border-2 border-rose-300 text-rose-800';
-                    msgBox.innerText = `❌ 欄位完整性檢查未通過（共 ${parsed.length} 筆，其中 ${invalidCount} 筆缺少題目、選項或正確答案非 A～D）。`;
+                    msgBox.innerText = `❌ 欄位完整性檢查未通過（共 ${parsed.length} 筆，其中 ${invalidCount} 筆缺少題目、A～D 選項或正確答案非 A～D）。`;
                     document.getElementById('import-preview-panel').classList.add('hidden');
                     return;
                 }
