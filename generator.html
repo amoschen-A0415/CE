@@ -47,148 +47,298 @@
             <button onclick="openApiConfigModal()" class="px-3 py-1 rounded-full text-xs md:text-sm font-black bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 cursor-pointer">
                 ⚙️ 資料庫連線設定
             </button>
-            <a href="index.html" class="px-3 py-1 rounded-full text-xs md:text-sm font-black bg-blue-50 hover:bg-blue-100 border border-blue-400 text-blue-900">
+            <a href="index.html" onclick="return confirmLeaveToIndex(event)" class="px-3 py-1 rounded-full text-xs md:text-sm font-black bg-blue-50 hover:bg-blue-100 border border-blue-400 text-blue-900">
                 🎮 前往全能大百科
             </a>
         </div>
     </header>
 
     <main class="flex-grow flex items-center justify-center p-3 md:p-6">
-        <div class="w-full max-w-5xl space-y-6">
+        <div class="w-full max-w-6xl space-y-6">
 
-            <section class="bg-white/95 border-2 border-blue-200 rounded-3xl p-5 md:p-7 academy-card space-y-5">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-3">
-                    <div>
-                        <h2 class="text-2xl md:text-3xl font-black text-blue-900">🤖 AI 新增題庫</h2>
-                        <p class="text-sm font-bold text-slate-500 mt-0.5">預設使用後端內建 API 金鑰；額度用完時可勾選改用新的 API 金鑰</p>
-                    </div>
-                    <a href="index.html" class="px-4 py-2 rounded-xl text-sm font-black bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">
-                        ← 返回主畫面
-                    </a>
+            <!-- 1. 進入驗證畫面 -->
+            <section id="entry-gate-section" class="bg-white/95 border-2 border-blue-200 rounded-3xl p-6 md:p-8 academy-card max-w-xl mx-auto w-full space-y-5">
+                <div class="text-center space-y-1">
+                    <span class="text-4xl">🔐</span>
+                    <h2 class="text-2xl md:text-3xl font-black text-blue-900">大百科生成 — 進入驗證</h2>
+                    <p id="entry-gate-status" class="text-xs font-bold text-slate-500">正在讀取百科資料庫「資訊分頁」驗證題目...</p>
+                </div>
+
+                <div class="bg-blue-50/80 border-2 border-blue-200 rounded-2xl p-4 space-y-2">
+                    <div class="text-xs font-black text-blue-700">驗證題目</div>
+                    <div id="entry-verify-question" class="text-lg font-black text-slate-900">載入中...</div>
                 </div>
 
                 <div class="space-y-2">
-                    <label for="bank-tag-input" class="block font-black text-slate-800 text-base">題庫標籤（唯一）*</label>
-                    <input type="text" id="bank-tag-input" placeholder="例如：台灣文化、安得烈、生活常識..."
-                        class="w-full bg-slate-50 border-2 border-slate-300 rounded-2xl px-4 py-3 text-slate-900 font-bold text-base focus:border-blue-600 outline-none">
+                    <label for="entry-verify-input" class="block text-sm font-black text-slate-800">請輸入驗證答案</label>
+                    <input type="text" id="entry-verify-input" placeholder="輸入答案後按確認..."
+                        onkeydown="if(event.key==='Enter') submitEntryVerification()"
+                        class="w-full bg-slate-50 border-2 border-slate-300 rounded-2xl px-4 py-3 text-base font-bold text-slate-900 focus:border-blue-600 outline-none">
                 </div>
 
-                <div class="space-y-2">
-                    <span class="block font-black text-slate-800 text-base">副主題（10 個領域勾選）</span>
-                    <div id="subtopics-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
-                        <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                            <input type="checkbox" value="新聞" class="w-4 h-4 accent-blue-600"> 新聞
-                        </label>
-                        <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                            <input type="checkbox" value="活動" class="w-4 h-4 accent-blue-600"> 活動
-                        </label>
-                        <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                            <input type="checkbox" value="歷史" class="w-4 h-4 accent-blue-600"> 歷史
-                        </label>
-                        <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                            <input type="checkbox" value="科學" class="w-4 h-4 accent-blue-600"> 科學
-                        </label>
-                        <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                            <input type="checkbox" value="生活常識" class="w-4 h-4 accent-blue-600"> 生活常識
-                        </label>
-                        <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                            <input type="checkbox" value="公益關懷" class="w-4 h-4 accent-blue-600"> 公益關懷
-                        </label>
-                        <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                            <input type="checkbox" value="文化藝術" class="w-4 h-4 accent-blue-600"> 文化藝術
-                        </label>
-                        <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                            <input type="checkbox" value="自然生態" class="w-4 h-4 accent-blue-600"> 自然生態
-                        </label>
-                        <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                            <input type="checkbox" value="語文素養" class="w-4 h-4 accent-blue-600"> 語文素養
-                        </label>
-                        <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                            <input type="checkbox" value="國際視野" class="w-4 h-4 accent-blue-600"> 國際視野
-                        </label>
-                    </div>
-                </div>
-
-                <div class="space-y-2">
-                    <span class="block font-black text-slate-800 text-base">題數選擇</span>
-                    <div class="grid grid-cols-3 gap-3">
-                        <label class="flex items-center justify-center gap-2 p-3 rounded-2xl bg-blue-50/70 border-2 border-blue-200 cursor-pointer font-black text-blue-950">
-                            <input type="radio" name="questionCount" value="50" checked class="w-4 h-4 accent-blue-600"> 50 題
-                        </label>
-                        <label class="flex items-center justify-center gap-2 p-3 rounded-2xl bg-blue-50/70 border-2 border-blue-200 cursor-pointer font-black text-blue-950">
-                            <input type="radio" name="questionCount" value="100" class="w-4 h-4 accent-blue-600"> 100 題
-                        </label>
-                        <label class="flex items-center justify-center gap-2 p-3 rounded-2xl bg-blue-50/70 border-2 border-blue-200 cursor-pointer font-black text-blue-950">
-                            <input type="radio" name="questionCount" value="200" class="w-4 h-4 accent-blue-600"> 200 題
-                        </label>
-                    </div>
-                </div>
-
-                <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 space-y-3">
-                    <label class="flex items-center gap-2.5 cursor-pointer font-black text-slate-800 text-sm md:text-base">
-                        <input type="checkbox" id="use-custom-api-key" class="w-5 h-5 accent-teal-600">
-                        <span>額度用完時改用／指定新的 Gemini API 金鑰（選填）</span>
-                    </label>
-                    <div id="custom-api-key-wrap" class="hidden flex-wrap items-center gap-3 pt-1">
-                        <input type="password" id="custom-api-key-input" placeholder="請貼上新的 Gemini API Key（AIza...）"
-                            class="flex-1 min-w-[220px] bg-white border-2 border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-teal-600 outline-none">
-                        <label class="flex items-center gap-1.5 text-xs md:text-sm font-black text-slate-700 cursor-pointer">
-                            <input type="checkbox" id="force-custom-api-key" class="w-4 h-4 accent-teal-600">
-                            <span>直接改用此金鑰</span>
-                        </label>
-                    </div>
-                </div>
-
-                <button id="btn-generate" onclick="handleGenerateClick()" class="academy-btn w-full py-4 text-xl md:text-2xl font-black text-white bg-gradient-to-r from-blue-600 via-teal-600 to-emerald-600 rounded-2xl hover:brightness-110 border-2 border-blue-900 cursor-pointer">
-                    ✨ 開始生成題庫
+                <button id="btn-entry-verify" onclick="submitEntryVerification()" class="academy-btn w-full py-3.5 text-lg font-black text-white bg-gradient-to-r from-blue-600 via-teal-600 to-emerald-600 rounded-2xl border-2 border-blue-900 cursor-pointer">
+                    ✅ 驗證並進入大百科生成
                 </button>
+            </section>
 
-                <div id="preview-section" class="hidden bg-slate-50 border-2 border-teal-300 rounded-2xl p-4 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
-                        <span id="preview-title" class="font-black text-lg text-blue-950">題目預覽</span>
-                        <button id="btn-save-bank" onclick="handleSaveBankClick()" class="academy-btn px-5 py-2 rounded-xl bg-emerald-600 text-white font-black text-sm hover:bg-emerald-700 cursor-pointer">
-                            💾 儲存至百科資料庫
+            <!-- 2. 主功能入口（驗證通過後顯示） -->
+            <section id="main-hub-section" class="hidden space-y-6">
+                <div class="bg-white/95 border-2 border-blue-200 rounded-3xl p-5 md:p-7 academy-card space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-3">
+                        <div>
+                            <h2 class="text-2xl md:text-3xl font-black text-blue-900">📋 主功能入口</h2>
+                            <p class="text-sm font-bold text-slate-500 mt-0.5">請選擇要執行的題庫管理功能（目前目錄共 <span id="hub-catalog-count" class="text-teal-700 font-black">0</span> 組題庫）</p>
+                        </div>
+                        <button onclick="refreshCatalogData()" class="px-3.5 py-2 rounded-xl text-sm font-black bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-300 cursor-pointer">
+                            🔄 重新整理目錄
                         </button>
                     </div>
-                    <div id="preview-list" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
-                </div>
-            </section>
 
-            <section class="bg-white/95 border-2 border-teal-200 rounded-3xl p-5 md:p-7 academy-card space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-3">
-                    <h2 class="text-xl md:text-2xl font-black text-blue-900">📚 現有題庫管理</h2>
-                    <button onclick="handleDeleteClick()" class="px-4 py-2 rounded-xl text-sm font-black bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">
-                        🗑️ 刪除勾選題庫
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <button onclick="openSubpage('ai')" class="academy-btn p-6 rounded-2xl bg-gradient-to-br from-blue-600 to-teal-600 text-white text-left space-y-2 border-2 border-blue-900 cursor-pointer">
+                            <div class="text-3xl">🤖</div>
+                            <div class="text-xl font-black">AI 新增題庫</div>
+                            <p class="text-xs md:text-sm text-blue-50 font-medium">設定標籤、主題、副主題與題數，分批生成並逐題編輯、匯出或寫入。</p>
+                        </button>
+
+                        <button onclick="openSubpage('import')" class="academy-btn p-6 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white text-left space-y-2 border-2 border-teal-900 cursor-pointer">
+                            <div class="text-3xl">📥</div>
+                            <div class="text-xl font-black">匯入新增題庫</div>
+                            <p class="text-xs md:text-sm text-teal-50 font-medium">下載標準範本檔或上傳檔案，檢查欄位與唯一標籤後預覽並寫入。</p>
+                        </button>
+
+                        <button onclick="openSubpage('delete')" class="academy-btn p-6 rounded-2xl bg-gradient-to-br from-amber-500 to-rose-600 text-white text-left space-y-2 border-2 border-rose-900 cursor-pointer">
+                            <div class="text-3xl">🗑️</div>
+                            <div class="text-xl font-black">刪除原有題庫</div>
+                            <p class="text-xs md:text-sm text-amber-50 font-medium">通過刪除驗證後勾選題庫，二次確認後移除題庫分頁與目錄紀錄。</p>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3-1. 子頁面：AI 新增題庫 -->
+                <div id="subpage-ai" class="hidden bg-white/95 border-2 border-blue-200 rounded-3xl p-5 md:p-7 academy-card space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-3">
+                        <div>
+                            <h3 class="text-2xl font-black text-blue-900">🤖 AI 新增題庫</h3>
+                            <p class="text-xs md:text-sm font-bold text-slate-500">填寫唯一題庫標籤與出題主題，勾選副主題與題數後生成題目</p>
+                        </div>
+                        <button onclick="requestBackToMainHub()" class="px-4 py-2 rounded-xl text-sm font-black bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 cursor-pointer">
+                            ↩ 返回主畫面
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="space-y-1.5">
+                            <label for="ai-tag-input" class="block font-black text-slate-800 text-sm md:text-base">題庫標籤（唯一）*</label>
+                            <input type="text" id="ai-tag-input" placeholder="例如：安得烈公益_2026、五年級自然..."
+                                class="w-full bg-slate-50 border-2 border-slate-300 rounded-2xl px-4 py-3 text-slate-900 font-bold text-base focus:border-blue-600 outline-none">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label for="ai-topic-input" class="block font-black text-slate-800 text-sm md:text-base">主題 *</label>
+                            <input type="text" id="ai-topic-input" placeholder="例如：安得烈慈善協會、國小3~6年級..."
+                                class="w-full bg-slate-50 border-2 border-slate-300 rounded-2xl px-4 py-3 text-slate-900 font-bold text-base focus:border-blue-600 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <span class="block font-black text-slate-800 text-sm md:text-base">副主題（10 個領域勾選）</span>
+                        <div id="ai-subtopics-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
+                                <input type="checkbox" value="新聞" class="w-4 h-4 accent-blue-600"> 新聞
+                            </label>
+                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
+                                <input type="checkbox" value="活動" class="w-4 h-4 accent-blue-600"> 活動
+                            </label>
+                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
+                                <input type="checkbox" value="歷史" class="w-4 h-4 accent-blue-600"> 歷史
+                            </label>
+                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
+                                <input type="checkbox" value="科學" class="w-4 h-4 accent-blue-600"> 科學
+                            </label>
+                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
+                                <input type="checkbox" value="生活常識" class="w-4 h-4 accent-blue-600"> 生活常識
+                            </label>
+                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
+                                <input type="checkbox" value="公益關懷" class="w-4 h-4 accent-blue-600"> 公益關懷
+                            </label>
+                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
+                                <input type="checkbox" value="文化藝術" class="w-4 h-4 accent-blue-600"> 文化藝術
+                            </label>
+                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
+                                <input type="checkbox" value="自然生態" class="w-4 h-4 accent-blue-600"> 自然生態
+                            </label>
+                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
+                                <input type="checkbox" value="語文素養" class="w-4 h-4 accent-blue-600"> 語文素養
+                            </label>
+                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
+                                <input type="checkbox" value="國際視野" class="w-4 h-4 accent-blue-600"> 國際視野
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <span class="block font-black text-slate-800 text-sm md:text-base">題數選擇</span>
+                        <div class="grid grid-cols-3 gap-3">
+                            <label class="flex items-center justify-center gap-2 p-3 rounded-2xl bg-blue-50/70 border-2 border-blue-200 cursor-pointer font-black text-blue-950">
+                                <input type="radio" name="aiQuestionCount" value="50" checked class="w-4 h-4 accent-blue-600"> 50 題
+                            </label>
+                            <label class="flex items-center justify-center gap-2 p-3 rounded-2xl bg-blue-50/70 border-2 border-blue-200 cursor-pointer font-black text-blue-950">
+                                <input type="radio" name="aiQuestionCount" value="100" class="w-4 h-4 accent-blue-600"> 100 題
+                            </label>
+                            <label class="flex items-center justify-center gap-2 p-3 rounded-2xl bg-blue-50/70 border-2 border-blue-200 cursor-pointer font-black text-blue-950">
+                                <input type="radio" name="aiQuestionCount" value="200" class="w-4 h-4 accent-blue-600"> 200 題
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 space-y-3">
+                        <label class="flex items-center gap-2.5 cursor-pointer font-black text-slate-800 text-sm md:text-base">
+                            <input type="checkbox" id="use-custom-api-key" class="w-5 h-5 accent-teal-600">
+                            <span>額度用完時改用／指定新的 Gemini API 金鑰（選填）</span>
+                        </label>
+                        <div id="custom-api-key-wrap" class="hidden flex-wrap items-center gap-3 pt-1">
+                            <input type="password" id="custom-api-key-input" placeholder="請貼上新的 Gemini API Key（AIza...）"
+                                class="flex-1 min-w-[220px] bg-white border-2 border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-teal-600 outline-none">
+                            <label class="flex items-center gap-1.5 text-xs md:text-sm font-black text-slate-700 cursor-pointer">
+                                <input type="checkbox" id="force-custom-api-key" class="w-4 h-4 accent-teal-600">
+                                <span>直接改用此金鑰</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button id="btn-generate-ai" onclick="startBatchAiGeneration()" class="academy-btn w-full py-4 text-xl font-black text-white bg-gradient-to-r from-blue-600 via-teal-600 to-emerald-600 rounded-2xl border-2 border-blue-900 cursor-pointer">
+                        ✨ 生成
                     </button>
-                </div>
-                <div id="catalog-list" class="space-y-2">載入題庫目錄中...</div>
-            </section>
 
+                    <!-- 分批生成進度列 -->
+                    <div id="ai-progress-box" class="hidden bg-blue-50 border-2 border-blue-200 rounded-2xl p-4 space-y-2">
+                        <div class="flex justify-between text-sm font-black text-blue-950">
+                            <span id="ai-progress-text">正在分批生成中...</span>
+                            <span id="ai-progress-percent">0%</span>
+                        </div>
+                        <div class="w-full bg-white h-3.5 rounded-full overflow-hidden border border-blue-300">
+                            <div id="ai-progress-bar" class="h-full bg-gradient-to-r from-blue-600 to-teal-500 transition-all duration-300" style="width:0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 生成後操作：題庫一覽與逐題編輯、直接使用、匯出修改 -->
+                    <div id="ai-result-panel" class="hidden bg-slate-50 border-2 border-teal-300 rounded-2xl p-4 md:p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                            <div>
+                                <h4 id="ai-preview-title" class="text-lg md:text-xl font-black text-blue-950">題庫一覽（可逐題修改）</h4>
+                                <p class="text-xs font-bold text-slate-500">可直接在下方修改題目、選項 A～D 與正確答案，再選擇「直接使用」或「匯出修改」</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="addEditableQuestionRow('ai')" class="px-3.5 py-2 rounded-xl text-xs md:text-sm font-black bg-white hover:bg-slate-100 text-blue-900 border-2 border-blue-300 cursor-pointer">
+                                    ➕ 新增一題
+                                </button>
+                                <button onclick="exportQuestionsCsv('ai')" class="px-3.5 py-2 rounded-xl text-xs md:text-sm font-black bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-400 cursor-pointer">
+                                    📤 匯出修改
+                                </button>
+                                <button id="btn-direct-use-ai" onclick="directUseAiQuestions()" class="academy-btn px-5 py-2 rounded-xl text-xs md:text-sm font-black bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-900 cursor-pointer">
+                                    💾 直接使用
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="ai-editable-list" class="space-y-3 max-h-[520px] overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+
+                <!-- 3-2. 子頁面：匯入新增題庫 -->
+                <div id="subpage-import" class="hidden bg-white/95 border-2 border-teal-200 rounded-3xl p-5 md:p-7 academy-card space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-3">
+                        <div>
+                            <h3 class="text-2xl font-black text-teal-900">📥 匯入新增題庫</h3>
+                            <p class="text-xs md:text-sm font-bold text-slate-500">統一欄位：題目、選項A、選項B、選項C、選項D、正確答案（A～D）</p>
+                        </div>
+                        <button onclick="requestBackToMainHub()" class="px-4 py-2 rounded-xl text-sm font-black bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 cursor-pointer">
+                            ↩ 返回主畫面
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-teal-50/60 border-2 border-teal-200 rounded-2xl p-4">
+                        <div class="space-y-1.5">
+                            <label for="import-tag-input" class="block font-black text-slate-800 text-sm">題庫標籤（唯一）*</label>
+                            <input type="text" id="import-tag-input" placeholder="若檔名未含標籤或需指定唯一標籤，請在此輸入..."
+                                class="w-full bg-white border-2 border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-teal-600 outline-none">
+                        </div>
+                        <div class="flex flex-col justify-end gap-2">
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="downloadImportTemplateCsv()" class="px-4 py-2.5 rounded-xl text-sm font-black bg-white hover:bg-slate-100 text-teal-900 border-2 border-teal-400 cursor-pointer">
+                                    📄 下載新增題庫格式
+                                </button>
+                                <label class="px-4 py-2.5 rounded-xl text-sm font-black bg-teal-600 hover:bg-teal-700 text-white cursor-pointer">
+                                    📂 上傳新增題庫檔案
+                                    <input type="file" id="import-file-input" accept=".csv,text/csv" onchange="handleImportFileSelected(event)" class="hidden">
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="import-validation-msg" class="hidden p-3.5 rounded-2xl text-sm font-black"></div>
+
+                    <div id="import-preview-panel" class="hidden bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                            <span id="import-preview-title" class="font-black text-lg text-slate-900">匯入預覽</span>
+                            <button id="btn-confirm-import" onclick="commitImportedBank()" class="academy-btn px-5 py-2 rounded-xl text-sm font-black bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">
+                                🚀 確認寫入百科資料庫
+                            </button>
+                        </div>
+                        <div id="import-editable-list" class="space-y-3 max-h-[460px] overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+
+                <!-- 3-3. 子頁面：刪除原有題庫 -->
+                <div id="subpage-delete" class="hidden bg-white/95 border-2 border-rose-200 rounded-3xl p-5 md:p-7 academy-card space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-3">
+                        <div>
+                            <h3 class="text-2xl font-black text-rose-900">🗑️ 刪除原有題庫</h3>
+                            <p class="text-xs md:text-sm font-bold text-slate-500">需先通過「資訊分頁」刪除驗證題目，再勾選欲刪除的題庫</p>
+                        </div>
+                        <button onclick="requestBackToMainHub()" class="px-4 py-2 rounded-xl text-sm font-black bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 cursor-pointer">
+                            ↩ 返回主畫面
+                        </button>
+                    </div>
+
+                    <div id="delete-auth-box" class="bg-rose-50/70 border-2 border-rose-200 rounded-2xl p-5 space-y-3 max-w-xl">
+                        <div class="text-xs font-black text-rose-700">刪除驗證題目（讀取自資訊分頁）</div>
+                        <div id="delete-verify-question" class="text-lg font-black text-slate-900">載入中...</div>
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <input type="text" id="delete-verify-input" placeholder="請輸入刪除驗證答案..."
+                                onkeydown="if(event.key==='Enter') submitDeleteVerification()"
+                                class="flex-1 min-w-[200px] bg-white border-2 border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:border-rose-600 outline-none">
+                            <button onclick="submitDeleteVerification()" class="px-5 py-2.5 rounded-xl text-sm font-black bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">
+                                🔓 驗證並解鎖刪除
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="delete-list-box" class="hidden space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-black text-slate-800 text-base">請勾選要刪除的題庫：</span>
+                            <button onclick="confirmDeleteSelectedBanks()" class="academy-btn px-5 py-2.5 rounded-xl text-sm font-black bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">
+                                🗑️ 刪除勾選題庫
+                            </button>
+                        </div>
+                        <div id="delete-catalog-list" class="space-y-2"></div>
+                    </div>
+                </div>
+
+            </section>
         </div>
     </main>
 
-    <div id="verify-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl border-2 border-blue-300 max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <h3 id="verify-modal-title" class="text-xl font-black text-blue-900">🔐 安全驗證</h3>
-            <p id="verify-question-text" class="text-base font-bold text-slate-700"></p>
-            <input type="text" id="verify-answer-input" placeholder="請輸入驗證答案"
-                class="w-full border-2 border-slate-300 rounded-xl p-3 text-base font-bold focus:border-blue-600 outline-none">
-            <div class="flex justify-end gap-2">
-                <button onclick="closeVerifyModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">取消</button>
-                <button onclick="confirmVerifyModal()" class="px-5 py-2 rounded-xl bg-blue-600 text-white font-black text-sm cursor-pointer">確認</button>
-            </div>
-        </div>
-    </div>
-
+    <!-- 資料庫連線設定彈窗 -->
     <div id="api-config-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl border-2 border-blue-300 max-w-xl w-full p-6 space-y-4 shadow-2xl">
             <h3 class="text-xl font-black text-blue-900">🔗 百科資料庫 Apps Script 網址</h3>
-            <p class="text-sm text-slate-600">目前已焊死預設網址；如需暫時切換其他部署網址可在此調整。</p>
+            <p class="text-sm text-slate-600">目前已設定預設網址；如需暫時切換其他部署網址可在此調整。</p>
             <input type="url" id="input-gas-url" placeholder="https://script.google.com/macros/s/xxxxx/exec"
                 class="w-full border-2 border-slate-300 rounded-xl p-3 text-sm font-bold focus:border-blue-600 outline-none">
             <div class="flex justify-end gap-2">
                 <button onclick="closeApiConfigModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">取消</button>
-                <button onclick="saveApiConfigUrl()" class="px-5 py-2 rounded-xl bg-blue-600 text-white font-black text-sm cursor-pointer">儲存並載入目錄</button>
+                <button onclick="saveApiConfigUrl()" class="px-5 py-2 rounded-xl bg-blue-600 text-white font-black text-sm cursor-pointer">儲存並重新載入</button>
             </div>
         </div>
     </div>
@@ -197,13 +347,19 @@
         const STORAGE_KEY_GAS_URL = 'omnipedia_gas_url';
         const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxHR3W6PewbTLhyvb_Nk1rF4leS17swJz-PXISZLZATVbWV8PNx5ai66DhInrBFhT4Zcw/exec';
         const FALLBACK_KEY_STORAGE = 'CE_FALLBACK_GEMINI_KEY';
+        const QUESTION_CSV_HEADERS = ['題目', '選項A', '選項B', '選項C', '選項D', '正確答案'];
 
         let verificationCfg = {
             generate: { question: '安得烈的愛心碼是？', answer: '786' },
             delete: { question: '程式設計者為？', answer: '小白' }
         };
-        let generatedQuestions = [];
-        let pendingAction = null;
+        let entryVerified = false;
+        let deleteVerified = false;
+        let catalogList = [];
+
+        let aiEditableQuestions = [];
+        let importEditableQuestions = [];
+        let activeSubpage = null;
 
         const useCustomChk = document.getElementById('use-custom-api-key');
         const customWrap = document.getElementById('custom-api-key-wrap');
@@ -232,18 +388,13 @@
             return saved || DEFAULT_GAS_URL;
         }
 
-        function updateDbStatusBadge(msg, isOk = false) {
+        function updateDbStatusBadge(msg, isOk = true) {
             const badge = document.getElementById('db-status-badge');
             if (!badge) return;
-            if (msg) {
-                badge.innerText = msg;
-                badge.className = isOk
-                    ? 'px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-emerald-50 border-2 border-emerald-400 text-emerald-800'
-                    : 'px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-amber-50 border-2 border-amber-400 text-amber-800';
-                return;
-            }
-            badge.innerText = '🔗 已連線百科資料庫';
-            badge.className = 'px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-emerald-50 border-2 border-emerald-400 text-emerald-800';
+            badge.innerText = msg || '🔗 已連線百科資料庫';
+            badge.className = isOk
+                ? 'px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-emerald-50 border-2 border-emerald-400 text-emerald-800'
+                : 'px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-amber-50 border-2 border-amber-400 text-amber-800';
         }
 
         function openApiConfigModal() {
@@ -259,8 +410,7 @@
             const val = document.getElementById('input-gas-url').value.trim() || DEFAULT_GAS_URL;
             localStorage.setItem(STORAGE_KEY_GAS_URL, val);
             closeApiConfigModal();
-            updateDbStatusBadge();
-            loadBootstrap();
+            initGeneratorEntry();
         }
 
         async function apiGet(params = {}) {
@@ -284,158 +434,611 @@
             return data;
         }
 
-        function openVerifyModal(type, callback) {
-            pendingAction = { type, callback };
-            const cfg = verificationCfg[type] || { question: '請輸入驗證答案：', answer: '' };
-            document.getElementById('verify-modal-title').innerText = type === 'delete' ? '🗑️ 刪除題庫驗證' : '🔐 生成題庫驗證';
-            document.getElementById('verify-question-text').innerText = cfg.question;
-            document.getElementById('verify-answer-input').value = '';
-            document.getElementById('verify-modal').classList.remove('hidden');
-            document.getElementById('verify-answer-input').focus();
-        }
-
-        function closeVerifyModal() {
-            pendingAction = null;
-            document.getElementById('verify-modal').classList.add('hidden');
-        }
-
-        async function confirmVerifyModal() {
-            if (!pendingAction) return;
-            const ans = document.getElementById('verify-answer-input').value.trim();
-            const { type, callback } = pendingAction;
-            closeVerifyModal();
+        async function initGeneratorEntry() {
             try {
-                const res = await apiPost({ action: 'verify', type, answer: ans });
-                if (!res.verified) {
-                    alert('驗證答案不正確');
-                    return;
+                const data = await apiGet({ action: 'bootstrap' });
+                if (data.verification) {
+                    verificationCfg = data.verification;
                 }
-                await callback();
+                catalogList = Array.isArray(data.catalog) ? data.catalog : [];
+                updateDbStatusBadge(`📚 已連線目錄（${catalogList.length} 組題庫）`, true);
+                document.getElementById('entry-gate-status').innerText = '已讀取百科資料庫「資訊分頁」';
             } catch (err) {
-                alert('驗證失敗：' + err.message);
+                updateDbStatusBadge('⚠️ 連線異常，使用預設驗證設定', false);
+                document.getElementById('entry-gate-status').innerText = '無法即時讀取資訊分頁，暫使用預設驗證題目：' + err.message;
+            }
+            document.getElementById('entry-verify-question').innerText = verificationCfg.generate.question || '安得烈的愛心碼是？';
+            document.getElementById('delete-verify-question').innerText = verificationCfg.delete.question || '程式設計者為？';
+            updateHubCatalogCount();
+        }
+
+        function updateHubCatalogCount() {
+            const el = document.getElementById('hub-catalog-count');
+            if (el) el.innerText = String(catalogList.length);
+        }
+
+        async function refreshCatalogData() {
+            try {
+                const data = await apiGet({ action: 'bootstrap' });
+                if (data.verification) verificationCfg = data.verification;
+                catalogList = Array.isArray(data.catalog) ? data.catalog : [];
+                updateDbStatusBadge(`📚 已連線目錄（${catalogList.length} 組題庫）`, true);
+                updateHubCatalogCount();
+                if (deleteVerified) renderDeleteCatalogList();
+            } catch (err) {
+                alert('重新整理目錄失敗：' + err.message);
             }
         }
 
-        function renderCatalog(list) {
-            const container = document.getElementById('catalog-list');
-            if (!list || list.length === 0) {
-                container.innerHTML = '<div class="text-slate-500 font-bold py-4 text-center bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">目前尚無已儲存的題庫。</div>';
+        async function submitEntryVerification() {
+            const rawAns = document.getElementById('entry-verify-input').value.trim();
+            if (!rawAns) {
+                alert('請先輸入驗證答案！');
                 return;
             }
-            container.innerHTML = list.map(item => `
-                <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer">
+            try {
+                const res = await apiPost({ action: 'verify', type: 'generate', answer: rawAns });
+                if (!res.verified) {
+                    alert('驗證答案不正確，請重新確認！');
+                    return;
+                }
+                entryVerified = true;
+                document.getElementById('entry-gate-section').classList.add('hidden');
+                document.getElementById('main-hub-section').classList.remove('hidden');
+                updateHubCatalogCount();
+            } catch (err) {
+                const localAns = String(verificationCfg.generate.answer || '').trim();
+                if (localAns && rawAns.toLowerCase() === localAns.toLowerCase()) {
+                    entryVerified = true;
+                    document.getElementById('entry-gate-section').classList.add('hidden');
+                    document.getElementById('main-hub-section').classList.remove('hidden');
+                    updateHubCatalogCount();
+                } else {
+                    alert('驗證失敗：' + err.message);
+                }
+            }
+        }
+
+        function openSubpage(name) {
+            if (!entryVerified) return;
+            activeSubpage = name;
+            document.getElementById('subpage-ai').classList.toggle('hidden', name !== 'ai');
+            document.getElementById('subpage-import').classList.toggle('hidden', name !== 'import');
+            document.getElementById('subpage-delete').classList.toggle('hidden', name !== 'delete');
+
+            if (name === 'delete') {
+                document.getElementById('delete-verify-question').innerText = verificationCfg.delete.question || '程式設計者為？';
+                document.getElementById('delete-verify-input').value = '';
+                document.getElementById('delete-auth-box').classList.toggle('hidden', deleteVerified);
+                document.getElementById('delete-list-box').classList.toggle('hidden', !deleteVerified);
+                if (deleteVerified) renderDeleteCatalogList();
+            }
+        }
+
+        function hasUnsavedWork() {
+            if (activeSubpage === 'ai' && aiEditableQuestions.length > 0) return true;
+            if (activeSubpage === 'import' && importEditableQuestions.length > 0) return true;
+            return false;
+        }
+
+        function requestBackToMainHub() {
+            if (hasUnsavedWork()) {
+                if (!confirm('目前尚有尚未儲存的題庫內容，返回主畫面將遺失未儲存的編輯或生成結果，確定要返回嗎？')) {
+                    return;
+                }
+            }
+            activeSubpage = null;
+            document.getElementById('subpage-ai').classList.add('hidden');
+            document.getElementById('subpage-import').classList.add('hidden');
+            document.getElementById('subpage-delete').classList.add('hidden');
+            updateHubCatalogCount();
+        }
+
+        function confirmLeaveToIndex(event) {
+            if (hasUnsavedWork()) {
+                if (!confirm('離開此頁將遺失尚未儲存的題庫內容，確定要前往全能大百科嗎？')) {
+                    if (event) event.preventDefault();
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function isTagDuplicate(tag) {
+            const clean = String(tag || '').trim();
+            return catalogList.some(item => String(item.tag || '').trim() === clean);
+        }
+
+        function normalizeAnswer(ans) {
+            const v = String(ans || '').trim().toUpperCase();
+            if (['A', 'B', 'C', 'D'].includes(v)) return v;
+            if (v === '1') return 'A';
+            if (v === '2') return 'B';
+            if (v === '3') return 'C';
+            if (v === '4') return 'D';
+            return 'A';
+        }
+
+        function validateQuestionItem(q) {
+            const question = String(q.question || '').trim();
+            const optionA = String(q.optionA || '').trim();
+            const optionB = String(q.optionB || '').trim();
+            const optionC = String(q.optionC || '').trim();
+            const optionD = String(q.optionD || '').trim();
+            const rawAns = String(q.answer || '').trim().toUpperCase();
+            const validAns = ['A', 'B', 'C', 'D'].includes(rawAns);
+            return Boolean(question && optionA && optionB && optionC && optionD && validAns);
+        }
+
+        // === AI 新增題庫（分批生成 + 進度列 + 逐題編輯 + 匯出 + 直接使用） ===
+        async function startBatchAiGeneration() {
+            const tag = document.getElementById('ai-tag-input').value.trim();
+            const topic = document.getElementById('ai-topic-input').value.trim();
+            if (!tag) {
+                alert('請填寫「題庫標籤（唯一）」，不可空白！');
+                return;
+            }
+            if (isTagDuplicate(tag)) {
+                alert(`題庫標籤「${tag}」已存在於百科資料庫目錄中，請使用唯一的標籤名稱！`);
+                return;
+            }
+            if (!topic) {
+                alert('請填寫「主題」，不可空白！');
+                return;
+            }
+
+            const subtopics = Array.from(document.querySelectorAll('#ai-subtopics-grid input[type="checkbox"]:checked')).map(el => el.value);
+            const totalTarget = parseInt(document.querySelector('input[name="aiQuestionCount"]:checked').value, 10) || 50;
+            const customApiKey = useCustomChk.checked ? customInput.value.trim() : '';
+            if (customApiKey) {
+                localStorage.setItem(FALLBACK_KEY_STORAGE, customApiKey);
+            }
+
+            const genBtn = document.getElementById('btn-generate-ai');
+            genBtn.disabled = true;
+            genBtn.innerText = '⏳ 分批生成進行中...';
+
+            const progressBox = document.getElementById('ai-progress-box');
+            const progressBar = document.getElementById('ai-progress-bar');
+            const progressText = document.getElementById('ai-progress-text');
+            const progressPercent = document.getElementById('ai-progress-percent');
+            progressBox.classList.remove('hidden');
+
+            const batchSize = 25;
+            const totalBatches = Math.ceil(totalTarget / batchSize);
+            let collected = [];
+
+            try {
+                for (let b = 0; b < totalBatches; b++) {
+                    const remaining = totalTarget - collected.length;
+                    const askCount = Math.min(batchSize, remaining);
+                    if (askCount <= 0) break;
+
+                    const startPct = Math.round((b / totalBatches) * 100);
+                    progressBar.style.width = `${startPct}%`;
+                    progressPercent.innerText = `${startPct}%`;
+                    progressText.innerText = `正在執行第 ${b + 1} / ${totalBatches} 批生成（本批 ${askCount} 題，已累積 ${collected.length} 題）...`;
+
+                    const data = await apiPost({
+                        action: 'generateQuestions',
+                        topic: `${topic}（標籤：${tag}）`,
+                        subtopics,
+                        count: askCount,
+                        customApiKey,
+                        forceCustomKey: Boolean(useCustomChk.checked && forceCustomChk.checked && customApiKey)
+                    });
+
+                    const batchItems = Array.isArray(data.questions) ? data.questions : [];
+                    batchItems.forEach(item => {
+                        const normalized = {
+                            question: String(item.question || '').trim(),
+                            optionA: String(item.optionA || '').trim(),
+                            optionB: String(item.optionB || '').trim(),
+                            optionC: String(item.optionC || '').trim(),
+                            optionD: String(item.optionD || '').trim(),
+                            answer: normalizeAnswer(item.answer)
+                        };
+                        if (validateQuestionItem(normalized)) {
+                            collected.push(normalized);
+                        }
+                    });
+
+                    const donePct = Math.round(((b + 1) / totalBatches) * 100);
+                    progressBar.style.width = `${donePct}%`;
+                    progressPercent.innerText = `${donePct}%`;
+                    progressText.innerText = `已完成第 ${b + 1} / ${totalBatches} 批（目前有效題數：${collected.length} 題）`;
+                }
+
+                if (collected.length === 0) {
+                    throw new Error('生成結果未包含完整且合法的題目');
+                }
+
+                aiEditableQuestions = collected.slice(0, totalTarget);
+                renderEditableQuestions('ai', aiEditableQuestions);
+                document.getElementById('ai-result-panel').classList.remove('hidden');
+            } catch (err) {
+                alert('生成失敗：' + err.message);
+            } finally {
+                genBtn.disabled = false;
+                genBtn.innerText = '✨ 生成';
+            }
+        }
+
+        function renderEditableQuestions(mode, list) {
+            const containerId = mode === 'ai' ? 'ai-editable-list' : 'import-editable-list';
+            const titleId = mode === 'ai' ? 'ai-preview-title' : 'import-preview-title';
+            const container = document.getElementById(containerId);
+            document.getElementById(titleId).innerText = `題庫一覽（共 ${list.length} 題，可逐題修改）`;
+
+            if (!list.length) {
+                container.innerHTML = '<div class="text-center text-slate-500 font-bold py-6">目前沒有題目，可按「新增一題」建立。</div>';
+                return;
+            }
+
+            container.innerHTML = list.map((q, idx) => {
+                const isValid = validateQuestionItem(q);
+                return `
+                    <div class="p-4 rounded-2xl bg-white border-2 ${isValid ? 'border-slate-200' : 'border-rose-400'} space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-black text-sm text-blue-900">第 ${idx + 1} 題 ${isValid ? '' : '<span class="text-rose-600">（欄位未完整或答案不合法）</span>'}</span>
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-black text-slate-700">正確答案：</label>
+                                <select onchange="updateQuestionField('${mode}', ${idx}, 'answer', this.value)"
+                                    class="bg-slate-50 border-2 border-slate-300 rounded-lg px-2.5 py-1 text-xs font-black text-slate-900">
+                                    <option value="A" ${q.answer === 'A' ? 'selected' : ''}>A</option>
+                                    <option value="B" ${q.answer === 'B' ? 'selected' : ''}>B</option>
+                                    <option value="C" ${q.answer === 'C' ? 'selected' : ''}>C</option>
+                                    <option value="D" ${q.answer === 'D' ? 'selected' : ''}>D</option>
+                                </select>
+                                <button onclick="deleteEditableQuestionRow('${mode}', ${idx})" class="px-2.5 py-1 rounded-lg text-xs font-black bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 cursor-pointer">
+                                    刪除
+                                </button>
+                            </div>
+                        </div>
+                        <input type="text" value="${escapeHtml(q.question)}" placeholder="請輸入題目..."
+                            oninput="updateQuestionField('${mode}', ${idx}, 'question', this.value)"
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-900">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input type="text" value="${escapeHtml(q.optionA)}" placeholder="選項 A"
+                                oninput="updateQuestionField('${mode}', ${idx}, 'optionA', this.value)"
+                                class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-bold">
+                            <input type="text" value="${escapeHtml(q.optionB)}" placeholder="選項 B"
+                                oninput="updateQuestionField('${mode}', ${idx}, 'optionB', this.value)"
+                                class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-bold">
+                            <input type="text" value="${escapeHtml(q.optionC)}" placeholder="選項 C"
+                                oninput="updateQuestionField('${mode}', ${idx}, 'optionC', this.value)"
+                                class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-bold">
+                            <input type="text" value="${escapeHtml(q.optionD)}" placeholder="選項 D"
+                                oninput="updateQuestionField('${mode}', ${idx}, 'optionD', this.value)"
+                                class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-bold">
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateQuestionField(mode, idx, field, val) {
+            const targetList = mode === 'ai' ? aiEditableQuestions : importEditableQuestions;
+            if (!targetList[idx]) return;
+            targetList[idx][field] = field === 'answer' ? normalizeAnswer(val) : val;
+        }
+
+        function addEditableQuestionRow(mode) {
+            const targetList = mode === 'ai' ? aiEditableQuestions : importEditableQuestions;
+            targetList.push({ question: '', optionA: '', optionB: '', optionC: '', optionD: '', answer: 'A' });
+            renderEditableQuestions(mode, targetList);
+        }
+
+        function deleteEditableQuestionRow(mode, idx) {
+            const targetList = mode === 'ai' ? aiEditableQuestions : importEditableQuestions;
+            targetList.splice(idx, 1);
+            renderEditableQuestions(mode, targetList);
+        }
+
+        function toCsvContent(rows) {
+            const escCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const lines = [QUESTION_CSV_HEADERS.map(escCell).join(',')];
+            rows.forEach(q => {
+                lines.push([q.question, q.optionA, q.optionB, q.optionC, q.optionD, normalizeAnswer(q.answer)].map(escCell).join(','));
+            });
+            return '\uFEFF' + lines.join('\r\n');
+        }
+
+        function triggerCsvDownload(filename, csvText) {
+            const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
+        }
+
+        function exportQuestionsCsv(mode) {
+            const list = mode === 'ai' ? aiEditableQuestions : importEditableQuestions;
+            if (!list.length) {
+                alert('目前沒有可匯出的題目！');
+                return;
+            }
+            const tag = (document.getElementById('ai-tag-input').value.trim() || '題庫匯出');
+            triggerCsvDownload(`${tag}_題庫修改.csv`, toCsvContent(list));
+        }
+
+        function downloadImportTemplateCsv() {
+            const sample = [
+                {
+                    question: '安得烈慈善協會的愛心碼是幾號？',
+                    optionA: '786',
+                    optionB: '168',
+                    optionC: '520',
+                    optionD: '999',
+                    answer: 'A'
+                }
+            ];
+            triggerCsvDownload('新增題庫格式範本.csv', toCsvContent(sample));
+        }
+
+        async function directUseAiQuestions() {
+            const tag = document.getElementById('ai-tag-input').value.trim();
+            if (!tag) {
+                alert('請填寫「題庫標籤（唯一）」！');
+                return;
+            }
+            if (isTagDuplicate(tag)) {
+                alert(`題庫標籤「${tag}」已存在於目錄中，無法重複新增！`);
+                return;
+            }
+            if (!aiEditableQuestions.length || !aiEditableQuestions.every(validateQuestionItem)) {
+                alert('請確認每一題皆具備完整題目、四個選項與合法正確答案（A～D）！');
+                return;
+            }
+
+            const btn = document.getElementById('btn-direct-use-ai');
+            btn.disabled = true;
+            btn.innerText = '⏳ 寫入中...';
+
+            try {
+                await apiPost({ action: 'saveBank', tag, questions: aiEditableQuestions, overwrite: false });
+                alert(`已將「${tag}」（共 ${aiEditableQuestions.length} 題）寫入百科資料庫並更新目錄！`);
+                aiEditableQuestions = [];
+                document.getElementById('ai-result-panel').classList.add('hidden');
+                document.getElementById('ai-progress-box').classList.add('hidden');
+                await refreshCatalogData();
+            } catch (err) {
+                alert('寫入失敗：' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = '💾 直接使用';
+            }
+        }
+
+        // === 匯入新增題庫 ===
+        function parseCsvText(text) {
+            const clean = String(text || '').replace(/^\uFEFF/, '');
+            const rows = [];
+            let row = [];
+            let cell = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < clean.length; i++) {
+                const ch = clean[i];
+                const next = clean[i + 1];
+                if (inQuotes) {
+                    if (ch === '"' && next === '"') {
+                        cell += '"';
+                        i++;
+                    } else if (ch === '"') {
+                        inQuotes = false;
+                    } else {
+                        cell += ch;
+                    }
+                } else {
+                    if (ch === '"') {
+                        inQuotes = true;
+                    } else if (ch === ',') {
+                        row.push(cell);
+                        cell = '';
+                    } else if (ch === '\r' && next === '\n') {
+                        row.push(cell);
+                        rows.push(row);
+                        row = [];
+                        cell = '';
+                        i++;
+                    } else if (ch === '\n' || ch === '\r') {
+                        row.push(cell);
+                        rows.push(row);
+                        row = [];
+                        cell = '';
+                    } else {
+                        cell += ch;
+                    }
+                }
+            }
+            if (cell.length > 0 || row.length > 0) {
+                row.push(cell);
+                rows.push(row);
+            }
+            return rows.filter(r => r.some(c => String(c).trim() !== ''));
+        }
+
+        function handleImportFileSelected(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const msgBox = document.getElementById('import-validation-msg');
+            msgBox.classList.remove('hidden');
+
+            const tagInputEl = document.getElementById('import-tag-input');
+            let tag = tagInputEl.value.trim();
+            if (!tag) {
+                tag = file.name.replace(/\.[^.]+$/, '').replace(/_題庫修改$/, '').trim();
+                tagInputEl.value = tag;
+            }
+
+            if (!tag) {
+                msgBox.className = 'p-3.5 rounded-2xl text-sm font-black bg-rose-50 border-2 border-rose-300 text-rose-800';
+                msgBox.innerText = '❌ 驗證失敗：請填寫唯一的「題庫標籤」。';
+                return;
+            }
+            if (isTagDuplicate(tag)) {
+                msgBox.className = 'p-3.5 rounded-2xl text-sm font-black bg-rose-50 border-2 border-rose-300 text-rose-800';
+                msgBox.innerText = `❌ 驗證失敗：題庫標籤「${tag}」已存在於百科資料庫目錄中。`;
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const rows = parseCsvText(e.target.result);
+                if (rows.length < 2) {
+                    msgBox.className = 'p-3.5 rounded-2xl text-sm font-black bg-rose-50 border-2 border-rose-300 text-rose-800';
+                    msgBox.innerText = '❌ 檔案內容不足，至少需包含標題列與一筆題目資料。';
+                    return;
+                }
+
+                const header = rows[0].map(h => String(h).trim());
+                const expected = QUESTION_CSV_HEADERS;
+                const headerOk = expected.every((col, i) => header[i] === col);
+                if (!headerOk) {
+                    msgBox.className = 'p-3.5 rounded-2xl text-sm font-black bg-rose-50 border-2 border-rose-300 text-rose-800';
+                    msgBox.innerText = `❌ 欄位格式不符！需為：${expected.join('、')}`;
+                    return;
+                }
+
+                const parsed = [];
+                let invalidCount = 0;
+                for (let r = 1; r < rows.length; r++) {
+                    const cols = rows[r];
+                    const item = {
+                        question: String(cols[0] || '').trim(),
+                        optionA: String(cols[1] || '').trim(),
+                        optionB: String(cols[2] || '').trim(),
+                        optionC: String(cols[3] || '').trim(),
+                        optionD: String(cols[4] || '').trim(),
+                        answer: String(cols[5] || '').trim().toUpperCase()
+                    };
+                    if (!validateQuestionItem(item)) {
+                        invalidCount++;
+                    }
+                    item.answer = normalizeAnswer(item.answer);
+                    parsed.push(item);
+                }
+
+                if (parsed.length === 0 || invalidCount > 0) {
+                    msgBox.className = 'p-3.5 rounded-2xl text-sm font-black bg-rose-50 border-2 border-rose-300 text-rose-800';
+                    msgBox.innerText = `❌ 欄位完整性檢查未通過（共 ${parsed.length} 筆，其中 ${invalidCount} 筆缺少題目、選項或正確答案非 A～D）。`;
+                    document.getElementById('import-preview-panel').classList.add('hidden');
+                    return;
+                }
+
+                importEditableQuestions = parsed;
+                msgBox.className = 'p-3.5 rounded-2xl text-sm font-black bg-emerald-50 border-2 border-emerald-300 text-emerald-800';
+                msgBox.innerText = `✅ 驗證通過！標籤「${tag}」共 ${parsed.length} 題欄位完整，可預覽並寫入資料庫。`;
+                renderEditableQuestions('import', importEditableQuestions);
+                document.getElementById('import-preview-panel').classList.remove('hidden');
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        async function commitImportedBank() {
+            const tag = document.getElementById('import-tag-input').value.trim();
+            if (!tag) {
+                alert('請填寫唯一的題庫標籤！');
+                return;
+            }
+            if (isTagDuplicate(tag)) {
+                alert(`題庫標籤「${tag}」已存在，請修改後再寫入！`);
+                return;
+            }
+            if (!importEditableQuestions.length || !importEditableQuestions.every(validateQuestionItem)) {
+                alert('請確認所有題目欄位完整且正確答案為 A～D！');
+                return;
+            }
+
+            const btn = document.getElementById('btn-confirm-import');
+            btn.disabled = true;
+            btn.innerText = '⏳ 寫入中...';
+
+            try {
+                await apiPost({ action: 'saveBank', tag, questions: importEditableQuestions, overwrite: false });
+                alert(`已成功匯入題庫「${tag}」（共 ${importEditableQuestions.length} 題）！`);
+                importEditableQuestions = [];
+                document.getElementById('import-preview-panel').classList.add('hidden');
+                document.getElementById('import-file-input').value = '';
+                await refreshCatalogData();
+            } catch (err) {
+                alert('匯入寫入失敗：' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = '🚀 確認寫入百科資料庫';
+            }
+        }
+
+        // === 刪除原有題庫 ===
+        async function submitDeleteVerification() {
+            const rawAns = document.getElementById('delete-verify-input').value.trim();
+            if (!rawAns) {
+                alert('請輸入刪除驗證答案！');
+                return;
+            }
+            try {
+                const res = await apiPost({ action: 'verify', type: 'delete', answer: rawAns });
+                if (!res.verified) {
+                    alert('刪除驗證答案不正確！');
+                    return;
+                }
+                deleteVerified = true;
+                document.getElementById('delete-auth-box').classList.add('hidden');
+                document.getElementById('delete-list-box').classList.remove('hidden');
+                renderDeleteCatalogList();
+            } catch (err) {
+                const localAns = String(verificationCfg.delete.answer || '').trim();
+                if (localAns && rawAns.toLowerCase() === localAns.toLowerCase()) {
+                    deleteVerified = true;
+                    document.getElementById('delete-auth-box').classList.add('hidden');
+                    document.getElementById('delete-list-box').classList.remove('hidden');
+                    renderDeleteCatalogList();
+                } else {
+                    alert('驗證失敗：' + err.message);
+                }
+            }
+        }
+
+        function renderDeleteCatalogList() {
+            const container = document.getElementById('delete-catalog-list');
+            if (!catalogList.length) {
+                container.innerHTML = '<div class="text-slate-500 font-bold py-4 text-center bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">目前沒有可刪除的題庫。</div>';
+                return;
+            }
+            container.innerHTML = catalogList.map(item => `
+                <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 hover:border-rose-300 cursor-pointer">
                     <div class="flex items-center gap-2.5 truncate">
                         <input type="checkbox" class="delete-bank-chk w-4 h-4 accent-rose-600 cursor-pointer" value="${escapeHtml(item.tag)}">
                         <span class="font-black text-slate-900 text-base truncate">${escapeHtml(item.tag)}</span>
-                        <span class="text-xs font-black bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-0.5 rounded-full">${item.count} 題</span>
+                        <span class="text-xs font-black bg-rose-50 text-rose-800 border border-rose-200 px-2.5 py-0.5 rounded-full">${item.count} 題</span>
                     </div>
                     <span class="text-xs font-bold text-slate-500">${escapeHtml(item.updatedAt || '')}</span>
                 </label>
             `).join('');
         }
 
-        async function loadBootstrap() {
-            try {
-                const data = await apiGet({ action: 'bootstrap' });
-                if (data.verification) verificationCfg = data.verification;
-                renderCatalog(data.catalog || []);
-                updateDbStatusBadge(`📚 已連線目錄（${(data.catalog || []).length} 組題庫）`, true);
-            } catch (err) {
-                updateDbStatusBadge('⚠️ 連線異常', false);
-                document.getElementById('catalog-list').innerHTML = `<div class="text-rose-600 font-bold py-3">載入失敗：${escapeHtml(err.message)}</div>`;
-            }
-        }
-
-        function handleGenerateClick() {
-            const topic = document.getElementById('bank-tag-input').value.trim();
-            if (!topic) {
-                alert('請先輸入唯一的題庫標籤');
+        async function confirmDeleteSelectedBanks() {
+            if (!deleteVerified) return;
+            const tags = Array.from(document.querySelectorAll('.delete-bank-chk:checked')).map(el => el.value);
+            if (!tags.length) {
+                alert('請先勾選要刪除的題庫！');
                 return;
             }
-            openVerifyModal('generate', async () => {
-                const subtopics = Array.from(document.querySelectorAll('#subtopics-grid input[type="checkbox"]:checked')).map(el => el.value);
-                const count = parseInt(document.querySelector('input[name="questionCount"]:checked').value, 10) || 50;
-                const customApiKey = useCustomChk.checked ? customInput.value.trim() : '';
-                if (customApiKey) {
-                    localStorage.setItem(FALLBACK_KEY_STORAGE, customApiKey);
-                }
-
-                const genBtn = document.getElementById('btn-generate');
-                const originalText = genBtn.innerText;
-                genBtn.disabled = true;
-                genBtn.innerText = `⏳ 正在搜尋並生成 ${count} 題中...`;
-
-                try {
-                    const data = await apiPost({
-                        action: 'generateQuestions',
-                        topic,
-                        subtopics,
-                        count,
-                        customApiKey,
-                        forceCustomKey: Boolean(useCustomChk.checked && forceCustomChk.checked && customApiKey)
-                    });
-                    generatedQuestions = data.questions || [];
-                    document.getElementById('preview-title').innerText = `題目預覽（共 ${generatedQuestions.length} 題）`;
-                    document.getElementById('preview-list').innerHTML = generatedQuestions.slice(0, 10).map((q, idx) => `
-                        <div class="p-3 rounded-xl bg-white border border-slate-200 text-sm">
-                            <div class="font-black text-slate-900">${idx + 1}. ${escapeHtml(q.question)} <span class="text-emerald-700">（答案：${escapeHtml(q.answer)}）</span></div>
-                            <div class="text-slate-600 text-xs mt-1 font-bold">
-                                A. ${escapeHtml(q.optionA)} ／ B. ${escapeHtml(q.optionB)} ／ C. ${escapeHtml(q.optionC)} ／ D. ${escapeHtml(q.optionD)}
-                            </div>
-                        </div>
-                    `).join('');
-                    document.getElementById('preview-section').classList.remove('hidden');
-                } catch (err) {
-                    alert('生成失敗：' + err.message);
-                } finally {
-                    genBtn.disabled = false;
-                    genBtn.innerText = originalText;
-                }
-            });
-        }
-
-        async function handleSaveBankClick() {
-            const tag = document.getElementById('bank-tag-input').value.trim();
-            if (!tag) {
-                alert('請填寫題庫標籤');
-                return;
-            }
-            if (!generatedQuestions.length) {
-                alert('尚無可儲存的題目');
+            if (!confirm(`二次確認：確定要永久刪除以下 ${tags.length} 個題庫及對應分頁嗎？\n\n${tags.join('、')}`)) {
                 return;
             }
             try {
-                await apiPost({ action: 'saveBank', tag, questions: generatedQuestions, overwrite: false });
-                alert(`題庫「${tag}」已儲存！`);
-                await loadBootstrap();
+                const res = await apiPost({ action: 'deleteBanks', tags });
+                alert(`已刪除 ${res.deletedCount} 個題庫並同步更新目錄！`);
+                await refreshCatalogData();
             } catch (err) {
-                if (err.message.includes('已存在')) {
-                    if (confirm(`題庫標籤「${tag}」已存在，是否覆蓋更新？`)) {
-                        await apiPost({ action: 'saveBank', tag, questions: generatedQuestions, overwrite: true });
-                        alert(`題庫「${tag}」已覆蓋更新！`);
-                        await loadBootstrap();
-                    }
-                } else {
-                    alert('儲存失敗：' + err.message);
-                }
+                alert('刪除失敗：' + err.message);
             }
-        }
-
-        function handleDeleteClick() {
-            const selectedTags = Array.from(document.querySelectorAll('.delete-bank-chk:checked')).map(el => el.value);
-            if (selectedTags.length === 0) {
-                alert('請先勾選要刪除的題庫');
-                return;
-            }
-            openVerifyModal('delete', async () => {
-                try {
-                    const res = await apiPost({ action: 'deleteBanks', tags: selectedTags });
-                    alert(`已刪除 ${res.deletedCount} 個題庫`);
-                    await loadBootstrap();
-                } catch (err) {
-                    alert('刪除失敗：' + err.message);
-                }
-            });
         }
 
         function escapeHtml(str) {
@@ -447,7 +1050,7 @@
                 .replace(/'/g, '&#39;');
         }
 
-        loadBootstrap();
+        initGeneratorEntry();
     </script>
 </body>
 </html>
