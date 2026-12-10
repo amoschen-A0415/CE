@@ -5,172 +5,128 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>大百科生成 — 題庫建立與管理</title>
   <style>
-    :root {
-      --bg: #eef2f6;
-      --surface: #ffffff;
-      --surface-alt: #f8fafc;
-      --text: #1e293b;
-      --muted: #64748b;
-      --primary: #2563eb;
-      --teal: #0d9488;
-      --success: #16a34a;
-      --danger: #dc2626;
-      --amber: #d97706;
-      --border: #cbd5e1;
-    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
-      background-color: var(--bg);
-      background-image:
-        radial-gradient(#cbd5e1 1.5px, transparent 1.5px),
-        radial-gradient(#cbd5e1 1.5px, var(--bg) 1.5px);
-      background-size: 32px 32px;
-      background-position: 0 0, 16px 16px;
-      color: var(--text);
+      font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
       min-height: 100vh;
-      font-size: 16px;
     }
-    header {
+    .topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 14px 24px;
-      background: rgba(255, 255, 255, 0.95);
-      border-bottom: 2px solid #bfdbfe;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
       flex-wrap: wrap;
       gap: 12px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
     }
-    .brand {
+    .brand-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #fbbf24;
+    }
+    .topbar-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-size: 1.5rem;
-      font-weight: 900;
-      color: #1e3a8a;
-    }
-    .header-actions {
-      display: flex;
       gap: 10px;
       flex-wrap: wrap;
-      align-items: center;
     }
     .status-pill {
-      padding: 6px 14px;
+      padding: 8px 14px;
       border-radius: 999px;
-      background: #ecfdf5;
-      border: 2px solid #34d399;
-      color: #065f46;
       font-size: 0.9rem;
-      font-weight: 800;
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      border: 1px solid rgba(74, 222, 128, 0.35);
     }
     .btn {
-      border: 2px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      padding: 9px 16px;
-      border-radius: 12px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: none;
       font-size: 0.95rem;
-      font-weight: 800;
+      font-weight: 600;
       cursor: pointer;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: all 0.14s ease;
+      transition: transform 0.12s ease, opacity 0.15s ease;
     }
-    .btn:hover:not(:disabled) { background: #f1f5f9; transform: translateY(-1px); }
+    .btn:hover { opacity: 0.92; }
+    .btn:active { transform: scale(0.99); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); border-color: #1e3a8a; color: #ffffff; }
-    .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
-    .btn-success { background: var(--success); border-color: #14532d; color: #ffffff; }
-    .btn-success:hover:not(:disabled) { background: #15803d; }
-    .btn-danger { background: var(--danger); border-color: #7f1d1d; color: #ffffff; }
-    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+    .btn-secondary { background: #334155; color: #f8fafc; }
+    .btn-primary {
+      width: 100%;
+      padding: 15px 20px;
+      font-size: 1.1rem;
+      background: linear-gradient(135deg, #2563eb, #15803d);
+      color: #ffffff;
+    }
+    .btn-danger { background: #dc2626; color: #ffffff; }
+    .btn-success { background: #16a34a; color: #ffffff; }
 
-    main {
-      max-width: 1080px;
-      margin: 24px auto;
-      padding: 0 18px 56px;
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
+    .container {
+      max-width: 960px;
+      margin: 28px auto;
+      padding: 0 18px 48px;
     }
     .card {
-      background: rgba(255, 255, 255, 0.96);
-      border: 2px solid #bfdbfe;
-      border-radius: 24px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
       padding: 24px;
-      box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.1), 0 4px 0 rgba(37, 99, 235, 0.2);
+      margin-bottom: 24px;
     }
     .card-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 18px;
-      padding-bottom: 12px;
-      border-bottom: 2px solid #e2e8f0;
       gap: 12px;
+      margin-bottom: 18px;
       flex-wrap: wrap;
     }
-    h2 {
+    .card-title {
       margin: 0;
-      font-size: 1.35rem;
-      font-weight: 900;
-      color: #1e3a8a;
+      font-size: 1.3rem;
+      font-weight: 700;
     }
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 18px;
-      margin-bottom: 18px;
-    }
-    label.field-label {
+    .form-group { margin-bottom: 18px; }
+    .form-label {
       display: block;
-      font-weight: 800;
       margin-bottom: 8px;
-      color: #1e293b;
+      font-weight: 600;
+      color: #e2e8f0;
     }
-    input[type="text"], input[type="password"] {
+    .form-input {
       width: 100%;
       padding: 12px 14px;
-      border-radius: 12px;
-      border: 2px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--text);
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
       font-size: 1rem;
-      font-weight: 600;
-      outline: none;
-    }
-    input[type="text"]:focus, input[type="password"]:focus {
-      border-color: var(--primary);
-      background: #ffffff;
     }
     .subtopics-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
       gap: 10px;
-      background: var(--surface-alt);
-      padding: 14px;
-      border-radius: 16px;
-      border: 2px solid #e2e8f0;
     }
-    .subtopic-item {
+    .subtopic-chip {
       display: flex;
       align-items: center;
       gap: 8px;
       padding: 10px 12px;
-      background: #ffffff;
-      border: 2px solid #e2e8f0;
-      border-radius: 12px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid #334155;
       cursor: pointer;
-      font-weight: 700;
       user-select: none;
     }
-    .subtopic-item input { width: 17px; height: 17px; accent-color: var(--primary); }
     .count-group {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -182,193 +138,146 @@
       justify-content: center;
       gap: 8px;
       padding: 12px;
-      border-radius: 14px;
-      background: var(--surface-alt);
-      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid #334155;
       cursor: pointer;
-      font-size: 1.05rem;
-      font-weight: 800;
+      font-weight: 600;
     }
-    .count-option input { width: 18px; height: 18px; accent-color: var(--primary); }
-
     .api-fallback-box {
-      margin-top: 18px;
-      padding: 14px 16px;
-      border-radius: 16px;
-      background: #eff6ff;
-      border: 2px solid #93c5fd;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid #334155;
     }
-    .api-fallback-toggle {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-      font-weight: 800;
-      color: #1e3a8a;
-    }
-    .api-fallback-fields {
+    .api-fallback-row {
       display: none;
-      margin-top: 12px;
-      gap: 12px;
+      margin-top: 10px;
+      gap: 10px;
       align-items: center;
       flex-wrap: wrap;
     }
-    .generate-submit-btn {
-      width: 100%;
-      margin-top: 20px;
-      padding: 15px;
-      font-size: 1.2rem;
-      border-radius: 16px;
-      background: linear-gradient(90deg, #2563eb, #0d9488, #16a34a);
-      border: 2px solid #1e3a8a;
-      color: #ffffff;
-      font-weight: 900;
-      cursor: pointer;
-      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.22);
-    }
-    .generate-submit-btn:hover:not(:disabled) { filter: brightness(1.06); }
-
-    .preview-box {
-      margin-top: 22px;
-      padding-top: 18px;
-      border-top: 2px dashed #cbd5e1;
-      display: none;
-    }
-    .question-preview-item {
-      background: var(--surface-alt);
-      border: 2px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 14px 16px;
-      margin-bottom: 10px;
-    }
-    .catalog-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .catalog-row {
+    .catalog-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 12px 16px;
-      background: var(--surface-alt);
-      border: 2px solid #e2e8f0;
-      border-radius: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      margin-bottom: 10px;
       gap: 12px;
       flex-wrap: wrap;
     }
-    .catalog-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      color: #0f172a;
+    .preview-box {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid #334155;
     }
-    .catalog-meta {
-      color: var(--muted);
-      font-size: 0.9rem;
-      font-weight: 600;
+    .preview-q {
+      padding: 10px 0;
+      border-bottom: 1px solid #1e293b;
+      font-size: 0.95rem;
     }
-
+    .preview-q:last-child { border-bottom: none; }
     .modal-backdrop {
+      display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.65);
-      backdrop-filter: blur(3px);
-      display: none;
+      background: rgba(0, 0, 0, 0.65);
       align-items: center;
       justify-content: center;
-      z-index: 2000;
+      z-index: 1000;
       padding: 16px;
     }
     .modal-backdrop.active { display: flex; }
     .modal-card {
-      background: #ffffff;
-      border: 2px solid #93c5fd;
-      border-radius: 20px;
-      padding: 24px;
       width: 100%;
       max-width: 440px;
-      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
-    }
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-      margin-top: 18px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 16px;
+      padding: 22px;
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span>🛠️</span>
-      <span>大百科生成</span>
-    </div>
-    <div class="header-actions">
-      <span class="status-pill" id="connStatus">🔗 已連線百科資料庫</span>
-      <button class="btn" id="openGasModalBtn" type="button">⚙️ 資料庫連線設定</button>
-      <a class="btn btn-primary" href="./index.html">🎮 前往全能大百科</a>
+  <header class="topbar">
+    <div class="brand-title">🛠️ 大百科生成</div>
+    <div class="topbar-actions">
+      <span class="status-pill" id="connStatus">已連線百科資料庫</span>
+      <a href="index.html" class="btn btn-secondary">🎮 前往全能大百科</a>
     </div>
   </header>
 
-  <main>
+  <main class="container">
     <section class="card">
       <div class="card-header">
-        <h2>🤖 AI 新增題庫</h2>
-        <a class="btn" href="./index.html">← 返回主畫面</a>
+        <h1 class="card-title">🤖 AI 新增題庫</h1>
+        <a href="index.html" class="btn btn-secondary">↩ 返回主畫面</a>
       </div>
 
-      <div class="form-grid">
-        <div>
-          <label class="field-label" for="bankTagInput">題庫標籤（唯一）*</label>
-          <input type="text" id="bankTagInput" placeholder="例如：唯賀、品信良" />
+      <div class="form-group">
+        <label class="form-label" for="bankTagInput">題庫標籤（唯一）*</label>
+        <input type="text" id="bankTagInput" class="form-input" placeholder="例如：台灣文化、安得烈、生活常識..." />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">副主題（10 個領域勾選）</label>
+        <div class="subtopics-grid" id="subtopicsGrid">
+          <label class="subtopic-chip"><input type="checkbox" value="新聞" /> 新聞</label>
+          <label class="subtopic-chip"><input type="checkbox" value="活動" /> 活動</label>
+          <label class="subtopic-chip"><input type="checkbox" value="歷史" /> 歷史</label>
+          <label class="subtopic-chip"><input type="checkbox" value="科學" /> 科學</label>
+          <label class="subtopic-chip"><input type="checkbox" value="生活常識" /> 生活常識</label>
+          <label class="subtopic-chip"><input type="checkbox" value="公益關懷" /> 公益關懷</label>
+          <label class="subtopic-chip"><input type="checkbox" value="文化藝術" /> 文化藝術</label>
+          <label class="subtopic-chip"><input type="checkbox" value="自然生態" /> 自然生態</label>
+          <label class="subtopic-chip"><input type="checkbox" value="語文素養" /> 語文素養</label>
+          <label class="subtopic-chip"><input type="checkbox" value="國際視野" /> 國際視野</label>
         </div>
-        <div>
-          <label class="field-label" for="topicInput">搜尋主題名稱 *</label>
-          <input type="text" id="topicInput" placeholder="輸入想出題的主題關鍵字" />
-        </div>
       </div>
 
-      <div style="margin-bottom: 18px;">
-        <label class="field-label">副主題（10 個領域勾選）</label>
-        <div class="subtopics-grid" id="subtopicsContainer"></div>
-      </div>
-
-      <div>
-        <label class="field-label">題數選擇</label>
+      <div class="form-group">
+        <label class="form-label">題數選擇</label>
         <div class="count-group">
-          <label class="count-option"><input type="radio" name="qCount" value="50" checked /> 50 題</label>
-          <label class="count-option"><input type="radio" name="qCount" value="100" /> 100 題</label>
-          <label class="count-option"><input type="radio" name="qCount" value="200" /> 200 題</label>
+          <label class="count-option"><input type="radio" name="questionCount" value="50" checked /> 50 題</label>
+          <label class="count-option"><input type="radio" name="questionCount" value="100" /> 100 題</label>
+          <label class="count-option"><input type="radio" name="questionCount" value="200" /> 200 題</label>
         </div>
       </div>
 
       <div class="api-fallback-box">
-        <label class="api-fallback-toggle">
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600;">
           <input type="checkbox" id="useCustomApiKey" />
           <span>額度用完時改用／指定新的 Gemini API 金鑰（選填）</span>
         </label>
-        <div class="api-fallback-fields" id="customApiKeyWrap">
+        <div class="api-fallback-row" id="customApiKeyWrap">
           <input
             type="password"
             id="customApiKeyInput"
+            class="form-input"
             placeholder="請貼上新的 Gemini API Key（AIza...）"
-            style="flex: 1; min-width: 240px;"
+            style="flex: 1; min-width: 220px;"
           />
-          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.95rem; font-weight: 700;">
+          <label style="display: flex; align-items: center; gap: 6px; font-size: 0.9rem; cursor: pointer;">
             <input type="checkbox" id="forceCustomApiKey" />
             <span>直接改用此金鑰</span>
           </label>
         </div>
       </div>
 
-      <button class="generate-submit-btn" id="generateBtn" type="button">🚀 開始搜尋並生成題庫</button>
+      <div style="margin-top: 18px;">
+        <button type="button" id="generateBtn" class="btn btn-primary">✨ 開始生成題庫</button>
+      </div>
 
-      <div class="preview-box" id="previewBox">
-        <div class="card-header">
-          <h2 style="margin:0;">預覽生成題目（共 <span id="previewCount">0</span> 題）</h2>
-          <button class="btn btn-success" id="saveBankBtn" type="button">💾 儲存至題庫</button>
+      <div id="previewSection" class="preview-box" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+          <strong id="previewTitle">題目預覽</strong>
+          <button type="button" id="saveBankBtn" class="btn btn-success">💾 儲存至百科資料庫</button>
         </div>
         <div id="previewList"></div>
       </div>
@@ -376,71 +285,62 @@
 
     <section class="card">
       <div class="card-header">
-        <h2>📚 已建立題庫管理</h2>
-        <button class="btn btn-danger" id="deleteSelectedBtn" type="button">🗑️ 刪除勾選題庫</button>
+        <h2 class="card-title">📚 現有題庫管理</h2>
+        <button type="button" id="deleteSelectedBtn" class="btn btn-danger">🗑️ 刪除勾選題庫</button>
       </div>
-      <div class="catalog-list" id="catalogList">
-        <div style="color: var(--muted); font-weight: 700;">載入題庫目錄中...</div>
-      </div>
+      <div id="catalogList">載入題庫目錄中...</div>
     </section>
   </main>
 
   <div class="modal-backdrop" id="verifyModal">
     <div class="modal-card">
-      <h3 style="margin-top:0; color:#1e3a8a;" id="verifyTitle">安全驗證</h3>
-      <p id="verifyQuestion" style="margin-bottom: 12px; font-weight: 700;"></p>
-      <input type="text" id="verifyAnswerInput" placeholder="請輸入驗證答案" />
-      <div class="modal-actions">
-        <button class="btn" id="verifyCancelBtn" type="button">取消</button>
-        <button class="btn btn-primary" id="verifyConfirmBtn" type="button">確認</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="gasModal">
-    <div class="modal-card">
-      <h3 style="margin-top:0; color:#1e3a8a;">資料庫連線設定（GAS Web App URL）</h3>
-      <input type="text" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
-      <div class="modal-actions">
-        <button class="btn" id="gasCancelBtn" type="button">關閉</button>
-        <button class="btn btn-primary" id="gasSaveBtn" type="button">儲存網址</button>
+      <h3 id="verifyModalTitle" style="margin-top: 0;">安全驗證</h3>
+      <p id="verifyQuestionText"></p>
+      <input type="text" id="verifyAnswerInput" class="form-input" placeholder="請輸入驗證答案" style="margin-bottom: 14px;" />
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="button" id="verifyCancelBtn" class="btn btn-secondary">取消</button>
+        <button type="button" id="verifyConfirmBtn" class="btn btn-success">確認</button>
       </div>
     </div>
   </div>
 
   <script>
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxHR3W6PewbTLhyvb_Nk1rF4leS17swJz-PXISZLZATVbWV8PNx5ai66DhInrBFhT4Zcw/exec';
-    const STORAGE_GAS_KEY = 'CE_GAS_WEB_APP_URL';
-    const STORAGE_FALLBACK_API_KEY = 'CE_FALLBACK_GEMINI_KEY';
-    const SUBTOPICS = [
-      '新聞', '活動', '歷史', '科學', '生活常識',
-      '公益關懷', '文化藝術', '自然生態', '語文素養', '國際視野'
-    ];
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxHR3W6PewbTLhyvb_Nk1rF4leS17swJz-PXISZLZATVbWV8PNx5ai66DhInrBFhT4Zcw/exec';
+    const FALLBACK_KEY_STORAGE = 'CE_FALLBACK_GEMINI_KEY';
 
-    let verificationConfig = {
+    let verificationCfg = {
       generate: { question: '安得烈的愛心碼是？', answer: '786' },
       delete: { question: '程式設計者為？', answer: '小白' }
     };
     let generatedQuestions = [];
-    let pendingVerifyAction = null;
+    let pendingAction = null;
 
-    function getGasUrl() {
-      const saved = (localStorage.getItem(STORAGE_GAS_KEY) || '').trim();
-      if (saved && saved.startsWith('http')) return saved;
-      return DEFAULT_GAS_URL;
+    const useCustomChk = document.getElementById('useCustomApiKey');
+    const customWrap = document.getElementById('customApiKeyWrap');
+    const customInput = document.getElementById('customApiKeyInput');
+    const forceCustomChk = document.getElementById('forceCustomApiKey');
+
+    const savedFallbackKey = localStorage.getItem(FALLBACK_KEY_STORAGE) || '';
+    if (savedFallbackKey) {
+      customInput.value = savedFallbackKey;
+      useCustomChk.checked = true;
+      customWrap.style.display = 'flex';
     }
+    useCustomChk.addEventListener('change', () => {
+      customWrap.style.display = useCustomChk.checked ? 'flex' : 'none';
+    });
 
     async function apiGet(params = {}) {
-      const url = new URL(getGasUrl());
-      Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
-      const res = await fetch(url.toString(), { method: 'GET' });
+      const qs = new URLSearchParams(params).toString();
+      const url = qs ? `${GAS_WEB_APP_URL}?${qs}` : GAS_WEB_APP_URL;
+      const res = await fetch(url);
       const data = await res.json();
       if (!data.ok) throw new Error(data.error || '讀取失敗');
       return data;
     }
 
     async function apiPost(payload) {
-      const res = await fetch(getGasUrl(), {
+      const res = await fetch(GAS_WEB_APP_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
@@ -450,146 +350,133 @@
       return data;
     }
 
-    function renderSubtopics() {
-      const container = document.getElementById('subtopicsContainer');
-      container.innerHTML = SUBTOPICS.map(name => `
-        <label class="subtopic-item">
-          <input type="checkbox" name="subtopic" value="${name}" />
-          <span>${name}</span>
-        </label>
-      `).join('');
-    }
-
-    function getSelectedSubtopics() {
-      return Array.from(document.querySelectorAll('input[name="subtopic"]:checked')).map(el => el.value);
-    }
-
-    function getSelectedCount() {
-      const checked = document.querySelector('input[name="qCount"]:checked');
-      return checked ? parseInt(checked.value, 10) : 50;
-    }
-
-    function openVerifyModal(type, onVerified) {
-      pendingVerifyAction = onVerified;
-      const cfg = verificationConfig[type] || verificationConfig.generate;
-      document.getElementById('verifyTitle').textContent = type === 'delete' ? '刪除題庫安全驗證' : '生成題庫安全驗證';
-      document.getElementById('verifyQuestion').textContent = cfg.question;
-      const input = document.getElementById('verifyAnswerInput');
-      input.value = '';
+    function openVerifyModal(type, callback) {
+      pendingAction = { type, callback };
+      const cfg = verificationCfg[type] || { question: '請輸入驗證答案：', answer: '' };
+      document.getElementById('verifyModalTitle').textContent = type === 'delete' ? '🗑️ 刪除題庫驗證' : '🔐 生成題庫驗證';
+      document.getElementById('verifyQuestionText').textContent = cfg.question;
+      document.getElementById('verifyAnswerInput').value = '';
       document.getElementById('verifyModal').classList.add('active');
-      setTimeout(() => input.focus(), 50);
+      document.getElementById('verifyAnswerInput').focus();
     }
 
     function closeVerifyModal() {
+      pendingAction = null;
       document.getElementById('verifyModal').classList.remove('active');
-      pendingVerifyAction = null;
     }
 
-    async function loadBootstrap() {
-      const statusEl = document.getElementById('connStatus');
+    document.getElementById('verifyCancelBtn').addEventListener('click', closeVerifyModal);
+    document.getElementById('verifyConfirmBtn').addEventListener('click', async () => {
+      if (!pendingAction) return;
+      const ans = document.getElementById('verifyAnswerInput').value.trim();
+      const { type, callback } = pendingAction;
+      closeVerifyModal();
       try {
-        const data = await apiGet({ action: 'bootstrap' });
-        if (data.verification) verificationConfig = data.verification;
-        renderCatalog(data.catalog || []);
-        statusEl.textContent = '🔗 已連線百科資料庫';
+        const res = await apiPost({ action: 'verify', type, answer: ans });
+        if (!res.verified) {
+          alert('驗證答案不正確');
+          return;
+        }
+        await callback();
       } catch (err) {
-        statusEl.textContent = '⚠️ 資料庫連線異常';
-        document.getElementById('catalogList').innerHTML = `<div style="color:#b91c1c;font-weight:700;">載入失敗：${err.message}</div>`;
+        alert('驗證失敗：' + err.message);
       }
-    }
+    });
 
     function renderCatalog(list) {
       const container = document.getElementById('catalogList');
       if (!list || list.length === 0) {
-        container.innerHTML = '<div style="color: var(--muted); font-weight: 700;">目前尚無已建立的題庫。</div>';
+        container.innerHTML = '<p style="color:#94a3b8;">目前尚無已儲存的題庫。</p>';
         return;
       }
       container.innerHTML = list.map(item => `
-        <div class="catalog-row">
-          <label class="catalog-left" style="cursor:pointer;">
-            <input type="checkbox" class="bank-check" value="${item.tag}" style="width:18px;height:18px;" />
-            <span>${item.tag}</span>
-            <span class="catalog-meta">（${item.count} 題｜更新：${item.updatedAt || '-'}）</span>
-          </label>
-        </div>
+        <label class="catalog-item">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <input type="checkbox" class="delete-bank-chk" value="${escapeHtml(item.tag)}" />
+            <strong>${escapeHtml(item.tag)}</strong>
+            <span style="color:#94a3b8;">（${item.count} 題）</span>
+          </div>
+          <span style="color:#94a3b8;font-size:0.88rem;">${escapeHtml(item.updatedAt || '')}</span>
+        </label>
       `).join('');
     }
 
-    async function runGenerateQuestions() {
-      const tag = document.getElementById('bankTagInput').value.trim();
-      const topic = document.getElementById('topicInput').value.trim();
-      const subtopics = getSelectedSubtopics();
-      const count = getSelectedCount();
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
-      const useCustomChk = document.getElementById('useCustomApiKey');
-      const customInput = document.getElementById('customApiKeyInput');
-      const forceCustomChk = document.getElementById('forceCustomApiKey');
-
-      if (!tag) {
-        alert('請先填寫唯一的「題庫標籤」');
-        return;
-      }
-      if (!topic) {
-        alert('請先填寫「搜尋主題名稱」');
-        return;
-      }
-
-      const customApiKey = useCustomChk.checked ? customInput.value.trim() : '';
-      if (useCustomChk.checked && !customApiKey) {
-        alert('請輸入新的 Gemini API 金鑰，或取消勾選使用新金鑰。');
-        return;
-      }
-      if (customApiKey) {
-        localStorage.setItem(STORAGE_FALLBACK_API_KEY, customApiKey);
-      }
-
-      const btn = document.getElementById('generateBtn');
-      const origText = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = `⏳ 正在搜尋並生成 ${count} 題中...`;
-
+    async function loadBootstrap() {
       try {
-        const res = await apiPost({
-          action: 'generateQuestions',
-          topic,
-          subtopics,
-          count,
-          customApiKey,
-          forceCustomKey: Boolean(useCustomChk.checked && forceCustomChk.checked && customApiKey)
-        });
-        generatedQuestions = res.questions || [];
-        renderPreview(generatedQuestions);
-        alert(`成功生成 ${generatedQuestions.length} 題！請確認後點擊「儲存至題庫」。`);
+        const data = await apiGet({ action: 'bootstrap' });
+        if (data.verification) verificationCfg = data.verification;
+        renderCatalog(data.catalog || []);
+        document.getElementById('connStatus').textContent = '已連線百科資料庫';
       } catch (err) {
-        alert('生成失敗：' + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = origText;
+        document.getElementById('connStatus').textContent = '連線異常';
+        document.getElementById('catalogList').innerHTML = `<p style="color:#f87171;">載入失敗：${escapeHtml(err.message)}</p>`;
       }
     }
 
-    function renderPreview(questions) {
-      const box = document.getElementById('previewBox');
-      const list = document.getElementById('previewList');
-      document.getElementById('previewCount').textContent = questions.length;
-      list.innerHTML = questions.map((q, idx) => `
-        <div class="question-preview-item">
-          <div style="font-weight:800;margin-bottom:6px;color:#0f172a;">${idx + 1}. ${q.question}</div>
-          <div style="color:#334155;">A. ${q.optionA} B. ${q.optionB} C. ${q.optionC} D. ${q.optionD}</div>
-          <div style="color:#15803d;margin-top:6px;font-weight:800;">正確答案：${q.answer}</div>
-        </div>
-      `).join('');
-      box.style.display = 'block';
-    }
+    document.getElementById('generateBtn').addEventListener('click', () => {
+      const topic = document.getElementById('bankTagInput').value.trim();
+      if (!topic) {
+        alert('請先輸入唯一的題庫標籤');
+        return;
+      }
+      openVerifyModal('generate', async () => {
+        const subtopics = Array.from(document.querySelectorAll('#subtopicsGrid input[type="checkbox"]:checked')).map(el => el.value);
+        const count = parseInt(document.querySelector('input[name="questionCount"]:checked').value, 10) || 50;
+        const customApiKey = useCustomChk.checked ? customInput.value.trim() : '';
+        if (customApiKey) {
+          localStorage.setItem(FALLBACK_KEY_STORAGE, customApiKey);
+        }
 
-    async function saveGeneratedBank() {
+        const genBtn = document.getElementById('generateBtn');
+        const originalText = genBtn.textContent;
+        genBtn.disabled = true;
+        genBtn.textContent = `⏳ 正在搜尋並生成 ${count} 題中...`;
+
+        try {
+          const data = await apiPost({
+            action: 'generateQuestions',
+            topic,
+            subtopics,
+            count,
+            customApiKey,
+            forceCustomKey: Boolean(useCustomChk.checked && forceCustomChk.checked && customApiKey)
+          });
+          generatedQuestions = data.questions || [];
+          document.getElementById('previewTitle').textContent = `題目預覽（共 ${generatedQuestions.length} 題）`;
+          document.getElementById('previewList').innerHTML = generatedQuestions.slice(0, 10).map((q, idx) => `
+            <div class="preview-q">
+              <div><strong>${idx + 1}. ${escapeHtml(q.question)}</strong>（答案：${escapeHtml(q.answer)}）</div>
+              <div style="color:#cbd5e1;font-size:0.88rem;margin-top:4px;">
+                A. ${escapeHtml(q.optionA)} ／ B. ${escapeHtml(q.optionB)} ／ C. ${escapeHtml(q.optionC)} ／ D. ${escapeHtml(q.optionD)}
+              </div>
+            </div>
+          `).join('');
+          document.getElementById('previewSection').style.display = 'block';
+        } catch (err) {
+          alert('生成失敗：' + err.message);
+        } finally {
+          genBtn.disabled = false;
+          genBtn.textContent = originalText;
+        }
+      });
+    });
+
+    document.getElementById('saveBankBtn').addEventListener('click', async () => {
       const tag = document.getElementById('bankTagInput').value.trim();
       if (!tag) {
         alert('請填寫題庫標籤');
         return;
       }
       if (!generatedQuestions.length) {
-        alert('目前沒有可儲存的題目');
+        alert('尚無可儲存的題目');
         return;
       }
       try {
@@ -597,8 +484,8 @@
         alert(`題庫「${tag}」已儲存！`);
         await loadBootstrap();
       } catch (err) {
-        if (String(err.message).includes('已存在')) {
-          if (confirm(`題庫標籤「${tag}」已存在，是否要覆蓋既有題庫？`)) {
+        if (err.message.includes('已存在')) {
+          if (confirm(`題庫標籤「${tag}」已存在，是否覆蓋更新？`)) {
             await apiPost({ action: 'saveBank', tag, questions: generatedQuestions, overwrite: true });
             alert(`題庫「${tag}」已覆蓋更新！`);
             await loadBootstrap();
@@ -607,91 +494,26 @@
           alert('儲存失敗：' + err.message);
         }
       }
-    }
+    });
 
-    async function deleteSelectedBanks() {
-      const tags = Array.from(document.querySelectorAll('.bank-check:checked')).map(el => el.value);
-      if (!tags.length) {
+    document.getElementById('deleteSelectedBtn').addEventListener('click', () => {
+      const selectedTags = Array.from(document.querySelectorAll('.delete-bank-chk:checked')).map(el => el.value);
+      if (selectedTags.length === 0) {
         alert('請先勾選要刪除的題庫');
         return;
       }
-      if (!confirm(`確定要刪除以下 ${tags.length} 個題庫嗎？\n${tags.join('、')}`)) return;
-      try {
-        const res = await apiPost({ action: 'deleteBanks', tags });
-        alert(`已刪除 ${res.deletedCount || tags.length} 個題庫`);
-        await loadBootstrap();
-      } catch (err) {
-        alert('刪除失敗：' + err.message);
-      }
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      renderSubtopics();
-
-      const useCustomChk = document.getElementById('useCustomApiKey');
-      const customWrap = document.getElementById('customApiKeyWrap');
-      const customInput = document.getElementById('customApiKeyInput');
-      const savedFallbackKey = localStorage.getItem(STORAGE_FALLBACK_API_KEY) || '';
-      if (savedFallbackKey) {
-        customInput.value = savedFallbackKey;
-      }
-      useCustomChk.addEventListener('change', () => {
-        customWrap.style.display = useCustomChk.checked ? 'flex' : 'none';
-      });
-
-      document.getElementById('generateBtn').addEventListener('click', () => {
-        openVerifyModal('generate', runGenerateQuestions);
-      });
-
-      document.getElementById('saveBankBtn').addEventListener('click', saveGeneratedBank);
-
-      document.getElementById('deleteSelectedBtn').addEventListener('click', () => {
-        const tags = Array.from(document.querySelectorAll('.bank-check:checked')).map(el => el.value);
-        if (!tags.length) {
-          alert('請先勾選要刪除的題庫');
-          return;
-        }
-        openVerifyModal('delete', deleteSelectedBanks);
-      });
-
-      document.getElementById('verifyCancelBtn').addEventListener('click', closeVerifyModal);
-      document.getElementById('verifyConfirmBtn').addEventListener('click', async () => {
-        const ans = document.getElementById('verifyAnswerInput').value.trim();
-        const type = document.getElementById('verifyTitle').textContent.includes('刪除') ? 'delete' : 'generate';
-        const fn = pendingVerifyAction;
-        closeVerifyModal();
+      openVerifyModal('delete', async () => {
         try {
-          const res = await apiPost({ action: 'verify', type, answer: ans });
-          if (!res.verified) {
-            alert('驗證答案錯誤，請再試一次。');
-            return;
-          }
-          if (typeof fn === 'function') await fn();
+          const res = await apiPost({ action: 'deleteBanks', tags: selectedTags });
+          alert(`已刪除 ${res.deletedCount} 個題庫`);
+          await loadBootstrap();
         } catch (err) {
-          alert('驗證失敗：' + err.message);
+          alert('刪除失敗：' + err.message);
         }
       });
-
-      document.getElementById('openGasModalBtn').addEventListener('click', () => {
-        document.getElementById('gasUrlInput').value = getGasUrl();
-        document.getElementById('gasModal').classList.add('active');
-      });
-      document.getElementById('gasCancelBtn').addEventListener('click', () => {
-        document.getElementById('gasModal').classList.remove('active');
-      });
-      document.getElementById('gasSaveBtn').addEventListener('click', async () => {
-        const val = document.getElementById('gasUrlInput').value.trim();
-        if (!val.startsWith('http')) {
-          alert('請輸入有效的 GAS Web App 網址');
-          return;
-        }
-        localStorage.setItem(STORAGE_GAS_KEY, val);
-        document.getElementById('gasModal').classList.remove('active');
-        await loadBootstrap();
-      });
-
-      loadBootstrap();
     });
+
+    loadBootstrap();
   </script>
 </body>
 </html>
