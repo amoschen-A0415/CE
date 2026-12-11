@@ -99,8 +99,9 @@
                             📜 重點規則說明
                         </div>
                         <p><strong class="text-blue-700">1. 作答倒數：</strong> 系統收到第一個答案後，開始倒數 <strong>5 秒</strong>。</p>
-                        <p><strong class="text-teal-700">2. 基礎與連勝計分：</strong> 每題答對得 <strong>20 分</strong>，答錯 0 分；連續答對依連勝次數每次加 <strong>10%</strong>（第 2 題連對 22 分、第 3 題連對 24 分，以此類推）。</p>
-                        <p><strong class="text-amber-700">3. 賽制與頒獎：</strong> 單一賽程不設初賽/決賽；個人賽取前三名頒獎，紅白團體賽以得勝團體分數及成員決勝。</p>
+                        <p><strong class="text-teal-700">2. 基本分與連勝加分：</strong> 每題答對基本得 <strong>20 分</strong>，答錯或未答得 <strong>0 分</strong>；連續答對在基本分 20 分上依連勝次數每次加 <strong>10%</strong>（第 1 題答對 20 分、連對第 2 題 22 分、連對第 3 題 24 分，以此類推，四捨五入取整數；答錯則連勝歸零）。</p>
+                        <p><strong class="text-rose-700">3. 答對名次加分：</strong> 每題第 1 位答對者加 <strong>+50% 基本分</strong>（10 分），第 2 位加 <strong>+40% 基本分</strong>（8 分），第 3 位加 <strong>+30% 基本分</strong>（6 分），第 4 位加 <strong>+20% 基本分</strong>（4 分），第 5 位加 <strong>+10% 基本分</strong>（2 分），第 6 位起加 0 分（獨立於連勝分數之外）。</p>
+                        <p><strong class="text-amber-700">4. 賽制與頒獎：</strong> 單一賽程不設初賽/決賽；個人賽取前三名頒獎，紅白團體賽以得勝團體分數及成員決勝。</p>
                     </div>
 
                     <div class="w-full pt-1">
@@ -133,7 +134,7 @@
             <div class="space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="font-black text-slate-800 text-base">
-                        1. 勾選題庫標籤（唯一）<span id="selected-tags-summary" class="text-teal-700 ml-2">已選 0 個標籤（共 0 題）</span>
+                        1. 勾選題庫標籤<span id="selected-tags-summary" class="text-teal-700 ml-2">已選 0 個標籤（共 0 題）</span>
                     </span>
                     <div id="tag-pagination-controls" class="flex items-center gap-2"></div>
                 </div>
@@ -335,6 +336,7 @@
         const STORAGE_KEY_GAS_URL = 'omnipedia_gas_url';
         const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxHR3W6PewbTLhyvb_Nk1rF4leS17swJz-PXISZLZATVbWV8PNx5ai66DhInrBFhT4Zcw/exec';
         const AWARD_AUDIO_FILE = 'Victory_Lap.mp3';
+        const BASE_SCORE = 20;
         const TAGS_PER_PAGE = 9;
 
         const DEMO_CATALOG = [
@@ -362,6 +364,7 @@
         let timerStarted = false;
         let maxTime = 5;
         let hasSubmittedCurrentAnswer = false;
+        let answerSequenceCounter = 0;
 
         window.onload = () => {
             const params = new URLSearchParams(window.location.search);
@@ -379,6 +382,15 @@
                 refreshCatalogFromSheet(true);
             }
         };
+
+        function sortCatalogByName(list) {
+            return [...list].sort((a, b) =>
+                String(a.tag || '').localeCompare(String(b.tag || ''), 'zh-Hant', {
+                    numeric: true,
+                    sensitivity: 'base'
+                })
+            );
+        }
 
         function getGasUrl() {
             const saved = (localStorage.getItem(STORAGE_KEY_GAS_URL) || '').trim();
@@ -458,7 +470,8 @@
                 const res = await fetch(`${url}?action=catalog`);
                 const data = await res.json();
                 if (!data.ok) throw new Error(data.error || '讀取目錄失敗');
-                catalogList = Array.isArray(data.catalog) ? data.catalog : [];
+                const rawList = Array.isArray(data.catalog) ? data.catalog : [];
+                catalogList = sortCatalogByName(rawList);
                 updateDbStatusBadge(`📚 已連線目錄（${catalogList.length} 組題庫）`, true);
                 currentTagPage = 1;
                 renderTagSelectionUI();
@@ -466,7 +479,7 @@
                 if (!silent) {
                     alert('讀取百科資料庫目錄失敗，暫時改用示範目錄：\n' + err.message);
                 }
-                catalogList = [...DEMO_CATALOG];
+                catalogList = sortCatalogByName(DEMO_CATALOG);
                 updateDbStatusBadge('⚠️ 連線異常，使用示範目錄', false);
                 renderTagSelectionUI();
             }
@@ -669,6 +682,7 @@
             isTransitioning = false;
             timerStarted = false;
             maxTime = 5;
+            answerSequenceCounter = 0;
 
             const rawQ = quizDatabase[index];
             const correctText = rawQ.options[rawQ.answer] ?? rawQ.options[0];
@@ -743,6 +757,7 @@
 
             p.answered = true;
             p.choice = choice;
+            p.answerOrder = ++answerSequenceCounter;
 
             if (!timerStarted) {
                 startFirstAnswerCountdown();
@@ -783,6 +798,12 @@
             }
         }
 
+        // 獨立於連勝之外的「本題答對名次加分」：第1位 +50%、第2位 +40%、第3位 +30%、第4位 +20%、第5位 +10%
+        function getCorrectRankBonusRate(correctRankIndex) {
+            const rankRates = [0.5, 0.4, 0.3, 0.2, 0.1];
+            return rankRates[correctRankIndex] ?? 0;
+        }
+
         function evaluateQuestion() {
             if (isTransitioning) return;
             isTransitioning = true;
@@ -800,13 +821,28 @@
                 }
             }
 
+            // 依作答順序排序答對者，計算第 1～5 名答對者加分
+            const correctPlayersInOrder = players
+                .filter(p => p.answered && p.choice === correctIdx)
+                .sort((a, b) => a.answerOrder - b.answerOrder);
+
+            const rankBonusMap = new Map();
+            correctPlayersInOrder.forEach((p, idx) => {
+                const bonusRate = getCorrectRankBonusRate(idx);
+                const rankBonusScore = Math.round(BASE_SCORE * bonusRate);
+                rankBonusMap.set(p.id, rankBonusScore);
+            });
+
             players.forEach(p => {
-                if (p.choice === correctIdx) {
+                if (p.answered && p.choice === correctIdx) {
                     p.streak = (p.streak || 0) + 1;
-                    const bonusRate = Math.max(0, p.streak - 1) * 0.1;
-                    const gained = Math.round(20 * (1 + bonusRate));
-                    p.score += gained;
+                    // 連勝第 1 題為基本分 20 分；連勝第 k 題為 20 + 20 * (k - 1) * 10%，四捨五入取整數
+                    const streakBonusRate = (p.streak - 1) * 0.1;
+                    const streakAndBaseScore = Math.round(BASE_SCORE + (BASE_SCORE * streakBonusRate));
+                    const rankBonusScore = rankBonusMap.get(p.id) || 0;
+                    p.score += (streakAndBaseScore + rankBonusScore);
                 } else {
+                    // 答錯或未答：連勝歸零、得 0 分
                     p.streak = 0;
                 }
             });
@@ -986,7 +1022,7 @@
         const AwardCelebration = (() => {
             const FADE_AFTER_MS = 15000;
             const FADE_STEP_MS = 1000;
-            const FADE_STEP_RATIO = 0.10; // 每秒降低 10%
+            const FADE_STEP_RATIO = 0.10;
 
             let audioEl = null;
             let audioCtx = null;
@@ -1039,16 +1075,13 @@
                         source.connect(analyser);
                         analyser.connect(audioCtx.destination);
                         mediaSourceConnected = true;
-                    } catch (_) {
-                        // 若瀏覽器阻擋跨域音訊節點，仍可正常播放 audioEl 並以節奏煙火備援
-                    }
+                    } catch (_) {}
                 }
                 return analyser;
             }
 
             function getAudioEnergy() {
                 if (!analyser || !freqData || !audioEl || audioEl.paused) {
-                    // 備援節奏脈動（若無法取得頻譜資料）
                     const t = performance.now() * 0.006;
                     return 0.35 + Math.max(0, Math.sin(t)) * 0.45;
                 }
