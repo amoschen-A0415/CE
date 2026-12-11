@@ -110,7 +110,7 @@
                         <button onclick="openSubpage('delete')" class="academy-btn p-6 rounded-2xl bg-gradient-to-br from-amber-500 to-rose-600 text-white text-left space-y-2 border-2 border-rose-900 cursor-pointer">
                             <div class="text-3xl">🗑️</div>
                             <div class="text-xl font-black">刪除/修正原有題庫</div>
-                            <p class="text-xs md:text-sm text-amber-50 font-medium">通過驗證後可刪除原有題庫，或「提取修正」逐題修改 A～D 選項與答案後儲存。</p>
+                            <p class="text-xs md:text-sm text-amber-50 font-medium">通過驗證後可重新命名、刪除原有題庫，或「提取修正」修改題目並儲存。</p>
                         </button>
                     </div>
                 </div>
@@ -302,7 +302,7 @@
                 <div id="subpage-delete" class="hidden bg-white/95 border-2 border-rose-200 rounded-3xl p-5 md:p-7 academy-card space-y-5">
                     <div class="border-b-2 border-slate-200 pb-3">
                         <h3 class="text-2xl font-black text-rose-900">🗑️ 刪除/修正原有題庫</h3>
-                        <p class="text-xs md:text-sm font-bold text-slate-500">通過驗證後，可勾選刪除原有題庫，或點擊「提取修正」修改現有題目並儲存</p>
+                        <p class="text-xs md:text-sm font-bold text-slate-500">通過驗證後，可重新命名、勾選刪除原有題庫，或點擊「提取修正」修改現有題目並儲存</p>
                     </div>
 
                     <div id="delete-auth-box" class="bg-rose-50/70 border-2 border-rose-200 rounded-2xl p-5 space-y-3 max-w-xl">
@@ -320,7 +320,7 @@
 
                     <div id="delete-list-box" class="hidden space-y-5">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-black text-slate-800 text-base">原有題庫清單（可勾選刪除，或點選「提取修正」）：</span>
+                            <span class="font-black text-slate-800 text-base">原有題庫清單（可重新命名、勾選刪除，或點選「提取修正」）：</span>
                             <button onclick="confirmDeleteSelectedBanks()" class="academy-btn px-5 py-2.5 rounded-xl text-sm font-black bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">
                                 🗑️ 刪除勾選題庫
                             </button>
@@ -354,6 +354,24 @@
             </section>
         </div>
     </main>
+
+    <!-- 題庫重新命名彈窗 -->
+    <div id="rename-bank-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-2 border-blue-300 max-w-lg w-full p-6 space-y-4 shadow-2xl">
+            <h3 class="text-xl font-black text-blue-900">🏷️ 題庫重新命名</h3>
+            <p class="text-sm text-slate-600">原題庫名稱：<span id="rename-old-tag-label" class="font-black text-slate-900"></span></p>
+            <div class="space-y-1.5">
+                <label for="input-rename-bank-tag" class="block text-sm font-black text-slate-800">新的唯一題庫標籤 *</label>
+                <input type="text" id="input-rename-bank-tag" placeholder="請輸入新的題庫標籤..."
+                    onkeydown="if(event.key==='Enter') confirmRenameBank()"
+                    class="w-full border-2 border-slate-300 rounded-xl p-3 text-sm font-bold text-slate-900 focus:border-blue-600 outline-none">
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeRenameBankModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">取消</button>
+                <button type="button" id="btn-confirm-rename-bank" onclick="confirmRenameBank()" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-sm cursor-pointer">確認重新命名</button>
+            </div>
+        </div>
+    </div>
 
     <!-- 資料庫連線設定彈窗 -->
     <div id="api-config-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
@@ -390,6 +408,7 @@
         let importEditableQuestions = [];
         let reviseEditableQuestions = [];
         let activeReviseTag = '';
+        let activeRenameOldTag = '';
         let activeSubpage = null;
 
         const useCustomChk = document.getElementById('use-custom-api-key');
@@ -497,7 +516,6 @@
             return new Promise(resolve => setTimeout(resolve, ms));
         }
 
-        // 一路寫到底、不中斷：單批失敗自動重試，仍失敗則跳過該批繼續下一批，僅顯示進度條
         async function writeQuestionsInBatches(tag, questions, overwrite) {
             const total = questions.length;
             const totalBatches = Math.ceil(total / WRITE_BATCH_SIZE);
@@ -575,8 +593,10 @@
             importEditableQuestions = [];
             reviseEditableQuestions = [];
             activeReviseTag = '';
+            activeRenameOldTag = '';
             activeSubpage = null;
 
+            closeRenameBankModal();
             document.getElementById('subpage-ai').classList.add('hidden');
             document.getElementById('subpage-import').classList.add('hidden');
             document.getElementById('subpage-delete').classList.add('hidden');
@@ -686,9 +706,14 @@
             }
         }
 
-        function isTagDuplicate(tag) {
+        function isTagDuplicate(tag, excludeTag = '') {
             const clean = String(tag || '').trim();
-            return catalogList.some(item => String(item.tag || '').trim() === clean);
+            const excluded = String(excludeTag || '').trim();
+            return catalogList.some(item => {
+                const itemTag = String(item.tag || '').trim();
+                if (excluded && itemTag === excluded) return false;
+                return itemTag === clean;
+            });
         }
 
         function normalizeAnswer(ans) {
@@ -1153,6 +1178,85 @@
             }
         }
 
+        function openRenameBankModal(oldTag) {
+            if (!deleteVerified) {
+                alert('請先完成驗證再重新命名題庫！');
+                return;
+            }
+            activeRenameOldTag = String(oldTag || '').trim();
+            document.getElementById('rename-old-tag-label').innerText = activeRenameOldTag;
+            const input = document.getElementById('input-rename-bank-tag');
+            input.value = activeRenameOldTag;
+            document.getElementById('rename-bank-modal').classList.remove('hidden');
+            setTimeout(() => {
+                input.focus();
+                input.select();
+            }, 50);
+        }
+
+        function closeRenameBankModal() {
+            activeRenameOldTag = '';
+            document.getElementById('rename-bank-modal').classList.add('hidden');
+        }
+
+        async function confirmRenameBank() {
+            if (!deleteVerified || !activeRenameOldTag) return;
+            const oldTag = activeRenameOldTag;
+            const newTag = document.getElementById('input-rename-bank-tag').value.trim();
+
+            if (!newTag) {
+                alert('請輸入新的題庫標籤，不可空白！');
+                return;
+            }
+            if (newTag === oldTag) {
+                closeRenameBankModal();
+                return;
+            }
+            if (isTagDuplicate(newTag, oldTag)) {
+                alert(`題庫標籤「${newTag}」已存在於目錄中，請使用其他名稱！`);
+                return;
+            }
+
+            const btn = document.getElementById('btn-confirm-rename-bank');
+            btn.disabled = true;
+            btn.innerText = '⏳ 處理中...';
+
+            try {
+                const data = await apiGet({ action: 'questions', tags: oldTag });
+                const rawList = Array.isArray(data.questions) ? data.questions : [];
+                const editableList = rawList.map(convertGameQuestionToEditable);
+
+                if (editableList.length > 0) {
+                    await writeQuestionsInBatches(newTag, editableList, false);
+                } else {
+                    await apiPost({
+                        action: 'saveBank',
+                        tag: newTag,
+                        questions: [{ question: '', optionA: '', optionB: '', optionC: '', optionD: '', answer: 'A' }],
+                        overwrite: false,
+                        append: false
+                    });
+                }
+
+                await apiPost({ action: 'deleteBanks', tags: [oldTag] });
+
+                if (activeReviseTag === oldTag) {
+                    activeReviseTag = newTag;
+                    renderEditableQuestions('revise', reviseEditableQuestions);
+                }
+
+                closeRenameBankModal();
+                await reloadCatalogOnly();
+                alert(`已將題庫「${oldTag}」重新命名為「${newTag}」！`);
+            } catch (err) {
+                alert('重新命名失敗：' + err.message);
+            } finally {
+                hideWriteStatusPanel();
+                btn.disabled = false;
+                btn.innerText = '確認重新命名';
+            }
+        }
+
         function renderDeleteCatalogList() {
             const container = document.getElementById('delete-catalog-list');
             container.innerHTML = '';
@@ -1168,7 +1272,7 @@
                 row.className = 'flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 hover:border-rose-300';
 
                 const leftLabel = document.createElement('label');
-                leftLabel.className = 'flex items-center gap-2.5 truncate cursor-pointer flex-grow';
+                leftLabel.className = 'flex items-center gap-2.5 truncate cursor-pointer flex-grow min-w-[180px]';
 
                 const chk = document.createElement('input');
                 chk.type = 'checkbox';
@@ -1192,14 +1296,26 @@
                 leftLabel.appendChild(countSpan);
                 leftLabel.appendChild(dateSpan);
 
+                const actionGroup = document.createElement('div');
+                actionGroup.className = 'flex items-center gap-2 flex-shrink-0';
+
+                const renameBtn = document.createElement('button');
+                renameBtn.type = 'button';
+                renameBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-black bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-300 cursor-pointer';
+                renameBtn.innerText = '🏷️ 重新命名';
+                renameBtn.addEventListener('click', () => openRenameBankModal(tagValue));
+
                 const reviseBtn = document.createElement('button');
                 reviseBtn.type = 'button';
-                reviseBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-black bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 cursor-pointer flex-shrink-0';
+                reviseBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-black bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 cursor-pointer';
                 reviseBtn.innerText = '✏️ 提取修正';
                 reviseBtn.addEventListener('click', () => extractBankForRevision(tagValue, reviseBtn));
 
+                actionGroup.appendChild(renameBtn);
+                actionGroup.appendChild(reviseBtn);
+
                 row.appendChild(leftLabel);
-                row.appendChild(reviseBtn);
+                row.appendChild(actionGroup);
                 container.appendChild(row);
             });
         }
