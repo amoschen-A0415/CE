@@ -44,7 +44,7 @@
 <body class="min-h-screen w-screen flex flex-col justify-between overflow-x-hidden">
 
     <audio id="bgm-audio" src="Two_Coins_Left.mp3" loop preload="auto"></audio>
-    <audio id="award-audio" src="Victory_Lap.mp3" loop preload="auto" crossorigin="anonymous"></audio>
+    <audio id="award-audio" src="Victory_Lap.mp3" preload="auto" crossorigin="anonymous"></audio>
     <canvas id="awardFireworksCanvas" class="hidden fixed inset-0 w-screen h-screen z-[60] pointer-events-none"></canvas>
 
     <header id="main-header" class="w-full px-6 py-3 border-b-2 border-blue-200 bg-white/95 backdrop-blur-md flex flex-wrap justify-between items-center gap-2 z-10 flex-shrink-0 shadow-sm">
@@ -236,7 +236,7 @@
         </div>
 
         <div id="view-result" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-md p-4 md:p-6">
-            <div class="w-full max-w-7xl h-full max-h-[92vh] bg-[#EEF2F6] border-4 border-amber-400 rounded-3xl p-5 md:p-7 flex flex-col justify-between shadow-2xl overflow-hidden">
+            <div class="relative w-full max-w-7xl h-full max-h-[92vh] bg-[#EEF2F6] border-4 border-amber-400 rounded-3xl p-5 md:p-7 flex flex-col justify-between shadow-2xl overflow-hidden">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <h2 class="text-2xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-600 via-orange-600 to-rose-600">
                         🏆 最終頒獎典禮 🏆
@@ -251,7 +251,7 @@
                     </div>
                 </div>
 
-                <div id="result-solo-layout" class="grid grid-cols-1 md:grid-cols-12 gap-5 flex-grow overflow-hidden my-2">
+                <div id="result-solo-layout" class="grid grid-cols-1 md:grid-cols-12 gap-5 flex-grow overflow-hidden my-2 pb-16">
                     <div class="md:col-span-3 bg-white rounded-2xl p-4 border-2 border-slate-200 flex flex-col overflow-hidden">
                         <div class="flex justify-between items-center mb-3 border-b-2 border-slate-200 pb-2">
                             <span class="font-black text-lg text-slate-800">參賽者</span>
@@ -274,8 +274,21 @@
                     </div>
                 </div>
 
-                <div id="result-team-layout" class="hidden flex-grow overflow-y-auto my-2 bg-white border-4 border-amber-400 rounded-3xl p-6 flex flex-col items-center justify-center text-center">
+                <div id="result-team-layout" class="hidden flex-grow overflow-y-auto my-2 pb-16 bg-white border-4 border-amber-400 rounded-3xl p-6 flex flex-col items-center justify-center text-center">
                     <div id="team-champion-content" class="w-full max-w-3xl space-y-4"></div>
+                </div>
+
+                <!-- 頒獎畫面左下角：比照遊戲背景音樂調控器位置與樣式 -->
+                <div class="absolute bottom-4 left-5 z-[70] w-[300px] sm:w-[340px] bg-white/95 border-2 border-amber-300 rounded-2xl px-4 py-2.5 academy-card space-y-1">
+                    <div class="flex items-center justify-between text-xs md:text-sm font-black text-slate-800">
+                        <span class="flex items-center gap-1.5 truncate">
+                            <i id="award-volume-icon" class="fa-solid fa-volume-high text-amber-600"></i>
+                            頒獎音效音量（Victory_Lap.mp3）
+                        </span>
+                        <span id="award-volume-label" class="text-amber-700 ml-2 flex-shrink-0">60%</span>
+                    </div>
+                    <input id="award-volume-slider" type="range" min="0" max="100" value="60" oninput="AwardCelebration.setVolume(this.value)"
+                        class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-amber-500">
                 </div>
             </div>
         </div>
@@ -377,6 +390,7 @@
                 initMobileController(hostId);
             } else {
                 setBgmVolume(60);
+                AwardCelebration.setVolume(60);
                 updateDbStatusBadge();
                 initHostPeer();
                 refreshCatalogFromSheet(true);
@@ -798,7 +812,6 @@
             }
         }
 
-        // 獨立於連勝之外的「本題答對名次加分」：第1位 +50%、第2位 +40%、第3位 +30%、第4位 +20%、第5位 +10%
         function getCorrectRankBonusRate(correctRankIndex) {
             const rankRates = [0.5, 0.4, 0.3, 0.2, 0.1];
             return rankRates[correctRankIndex] ?? 0;
@@ -821,7 +834,6 @@
                 }
             }
 
-            // 依作答順序排序答對者，計算第 1～5 名答對者加分
             const correctPlayersInOrder = players
                 .filter(p => p.answered && p.choice === correctIdx)
                 .sort((a, b) => a.answerOrder - b.answerOrder);
@@ -836,13 +848,11 @@
             players.forEach(p => {
                 if (p.answered && p.choice === correctIdx) {
                     p.streak = (p.streak || 0) + 1;
-                    // 連勝第 1 題為基本分 20 分；連勝第 k 題為 20 + 20 * (k - 1) * 10%，四捨五入取整數
                     const streakBonusRate = (p.streak - 1) * 0.1;
                     const streakAndBaseScore = Math.round(BASE_SCORE + (BASE_SCORE * streakBonusRate));
                     const rankBonusScore = rankBonusMap.get(p.id) || 0;
                     p.score += (streakAndBaseScore + rankBonusScore);
                 } else {
-                    // 答錯或未答：連勝歸零、得 0 分
                     p.streak = 0;
                 }
             });
@@ -1018,7 +1028,7 @@
             });
         }
 
-        // === 頒獎慶祝：Victory_Lap.mp3 音訊起伏煙火 + 15 秒後每秒降 10% 音量 ===
+        // === 頒獎慶祝：Victory_Lap.mp3 音訊起伏煙火 + 15 秒後每秒降 10% 音量 + 左下角音量調控 ===
         const AwardCelebration = (() => {
             const FADE_AFTER_MS = 15000;
             const FADE_STEP_MS = 1000;
@@ -1037,12 +1047,49 @@
             let isRunning = false;
             let particles = [];
             let resizeHandler = null;
+            let currentMultiplier = 1.0;
 
             function getBaseVolume() {
-                const slider = document.getElementById('bgm-volume-slider');
+                const slider = document.getElementById('award-volume-slider');
                 const raw = slider ? parseFloat(slider.value) / 100 : 0.6;
-                if (Number.isNaN(raw)) return 0.7;
-                return Math.max(0.05, Math.min(1.0, raw));
+                if (Number.isNaN(raw)) return 0.6;
+                return Math.max(0, Math.min(1.0, raw));
+            }
+
+            function syncVolumeUi(percentValue) {
+                const pct = Math.max(0, Math.min(100, Math.round(Number(percentValue) || 0)));
+                const slider = document.getElementById('award-volume-slider');
+                if (slider && Number(slider.value) !== pct) {
+                    slider.value = String(pct);
+                }
+                const label = document.getElementById('award-volume-label');
+                if (label) label.innerText = `${pct}%`;
+
+                const icon = document.getElementById('award-volume-icon');
+                if (icon) {
+                    icon.className = pct === 0
+                        ? 'fa-solid fa-volume-xmark text-rose-500'
+                        : pct < 50
+                            ? 'fa-solid fa-volume-low text-amber-600'
+                            : 'fa-solid fa-volume-high text-amber-600';
+                }
+            }
+
+            function applyEffectiveVolume() {
+                const baseVol = getBaseVolume();
+                const effective = Math.max(0, Math.min(1, baseVol * currentMultiplier));
+                if (audioEl) {
+                    audioEl.volume = effective;
+                }
+                syncVolumeUi(Math.round(effective * 100));
+            }
+
+            function setVolume(percent) {
+                const pct = Math.max(0, Math.min(100, Number(percent) || 0));
+                syncVolumeUi(pct);
+                if (audioEl) {
+                    audioEl.volume = Math.max(0, Math.min(1, (pct / 100) * currentMultiplier));
+                }
             }
 
             function setupAudioAnalyser() {
@@ -1118,8 +1165,8 @@
                 }
             }
 
-            function startVolumeFadeAfter15Sec(initialVolume) {
-                let multiplier = 1.0;
+            function startVolumeFadeAfter15Sec() {
+                currentMultiplier = 1.0;
 
                 fadeStartTimer = setTimeout(() => {
                     if (!isRunning || !audioEl) return;
@@ -1128,10 +1175,10 @@
                             clearInterval(fadeIntervalId);
                             return;
                         }
-                        multiplier = Math.max(0, Number((multiplier - FADE_STEP_RATIO).toFixed(4)));
-                        audioEl.volume = Math.max(0, Math.min(1, initialVolume * multiplier));
+                        currentMultiplier = Math.max(0, Number((currentMultiplier - FADE_STEP_RATIO).toFixed(4)));
+                        applyEffectiveVolume();
 
-                        if (multiplier <= 0) {
+                        if (currentMultiplier <= 0) {
                             clearInterval(fadeIntervalId);
                             fadeIntervalId = null;
                             stop();
@@ -1140,20 +1187,20 @@
                 }, FADE_AFTER_MS);
             }
 
-            function start(durationMs = FADE_AFTER_MS) {
+            function start() {
                 stop();
                 isRunning = true;
+                currentMultiplier = 1.0;
 
-                const baseVol = getBaseVolume();
                 setupAudioAnalyser();
+                applyEffectiveVolume();
 
                 if (audioEl) {
-                    audioEl.volume = baseVol;
                     audioEl.currentTime = 0;
                     audioEl.play().catch(() => {});
                 }
 
-                startVolumeFadeAfter15Sec(durationMs === FADE_AFTER_MS ? baseVol : baseVol);
+                startVolumeFadeAfter15Sec();
 
                 const canvas = document.getElementById('awardFireworksCanvas');
                 if (!canvas) return;
@@ -1215,6 +1262,7 @@
 
             function stop() {
                 isRunning = false;
+                currentMultiplier = 1.0;
                 if (fadeStartTimer) {
                     clearTimeout(fadeStartTimer);
                     fadeStartTimer = null;
@@ -1242,7 +1290,7 @@
                 }
             }
 
-            return { start, stop };
+            return { start, stop, setVolume };
         })();
 
         function initHostPeer() {
