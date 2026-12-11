@@ -81,7 +81,7 @@
                 </button>
             </section>
 
-            <!-- 2. 主功能入口（驗證通過後顯示） -->
+            <!-- 2. 主功能入口（驗證通過後一直顯示） -->
             <section id="main-hub-section" class="hidden space-y-6">
                 <div class="bg-white/95 border-2 border-blue-200 rounded-3xl p-5 md:p-7 academy-card space-y-5">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-3">
@@ -89,8 +89,8 @@
                             <h2 class="text-2xl md:text-3xl font-black text-blue-900">📋 主功能入口</h2>
                             <p class="text-sm font-bold text-slate-500 mt-0.5">請選擇要執行的題庫管理功能（目前目錄共 <span id="hub-catalog-count" class="text-teal-700 font-black">0</span> 組題庫）</p>
                         </div>
-                        <button onclick="refreshCatalogData()" class="px-3.5 py-2 rounded-xl text-sm font-black bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-300 cursor-pointer">
-                            🔄 重新整理目錄
+                        <button onclick="confirmRefreshAndResetAll()" class="px-3.5 py-2 rounded-xl text-sm font-black bg-amber-50 hover:bg-amber-100 text-amber-950 border-2 border-amber-300 cursor-pointer">
+                            🔄 重新整理目錄（清空暫存並回主入口）
                         </button>
                     </div>
 
@@ -109,22 +109,37 @@
 
                         <button onclick="openSubpage('delete')" class="academy-btn p-6 rounded-2xl bg-gradient-to-br from-amber-500 to-rose-600 text-white text-left space-y-2 border-2 border-rose-900 cursor-pointer">
                             <div class="text-3xl">🗑️</div>
-                            <div class="text-xl font-black">刪除原有題庫</div>
-                            <p class="text-xs md:text-sm text-amber-50 font-medium">通過刪除驗證後勾選題庫，二次確認後移除題庫分頁與目錄紀錄。</p>
+                            <div class="text-xl font-black">刪除/修正原有題庫</div>
+                            <p class="text-xs md:text-sm text-amber-50 font-medium">通過驗證後可刪除原有題庫，或「提取修正」逐題修改 A～D 選項與答案後儲存。</p>
                         </button>
+                    </div>
+                </div>
+
+                <!-- 寫入進度與逾時指示面板（共用） -->
+                <div id="write-status-panel" class="hidden bg-white/95 border-2 border-blue-300 rounded-3xl p-5 academy-card space-y-3">
+                    <div class="flex items-center justify-between text-base font-black text-blue-950">
+                        <span id="write-progress-label">正在寫入百科資料庫...</span>
+                        <span id="write-progress-pct" class="text-teal-700 text-xl">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-200 h-4 rounded-full overflow-hidden border border-slate-300">
+                        <div id="write-progress-bar" class="h-full bg-gradient-to-r from-blue-600 via-teal-500 to-emerald-500 transition-all duration-300" style="width:0%"></div>
+                    </div>
+                    <div id="write-timeout-guide" class="hidden bg-rose-50 border-2 border-rose-300 rounded-2xl p-4 text-sm text-rose-950 space-y-1.5">
+                        <div class="font-black text-rose-700 text-base">⚠️ 寫入逾時或連線中斷 — 下一步建議：</div>
+                        <p id="write-timeout-detail" class="font-bold"></p>
+                        <ul class="list-disc pl-5 space-y-1 font-medium">
+                            <li><strong>步驟 1：</strong>先點擊「匯出修改」下載 CSV 備份，確保已修改的題目不會遺失。</li>
+                            <li><strong>步驟 2：</strong>檢查 Google Apps Script 部署網址是否有效、工作表是否被其他人開啟鎖定，或改用較小的批次寫入。</li>
+                            <li><strong>步驟 3：</strong>稍候 10～30 秒後，再重新點擊寫入按鍵或按「重新整理目錄」確認最新狀態。</li>
+                        </ul>
                     </div>
                 </div>
 
                 <!-- 3-1. 子頁面：AI 新增題庫 -->
                 <div id="subpage-ai" class="hidden bg-white/95 border-2 border-blue-200 rounded-3xl p-5 md:p-7 academy-card space-y-5">
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-3">
-                        <div>
-                            <h3 class="text-2xl font-black text-blue-900">🤖 AI 新增題庫</h3>
-                            <p class="text-xs md:text-sm font-bold text-slate-500">填寫唯一題庫標籤與出題主題，勾選副主題與題數後生成題目</p>
-                        </div>
-                        <button onclick="requestBackToMainHub()" class="px-4 py-2 rounded-xl text-sm font-black bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 cursor-pointer">
-                            ↩ 返回主畫面
-                        </button>
+                    <div class="border-b-2 border-slate-200 pb-3">
+                        <h3 class="text-2xl font-black text-blue-900">🤖 AI 新增題庫</h3>
+                        <p class="text-xs md:text-sm font-bold text-slate-500">填寫唯一題庫標籤與出題主題，勾選副主題與題數後生成題目</p>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -247,14 +262,9 @@
 
                 <!-- 3-2. 子頁面：匯入新增題庫 -->
                 <div id="subpage-import" class="hidden bg-white/95 border-2 border-teal-200 rounded-3xl p-5 md:p-7 academy-card space-y-5">
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-3">
-                        <div>
-                            <h3 class="text-2xl font-black text-teal-900">📥 匯入新增題庫</h3>
-                            <p class="text-xs md:text-sm font-bold text-slate-500">統一欄位：題目、選項A、選項B、選項C、選項D、正確答案（A～D）</p>
-                        </div>
-                        <button onclick="requestBackToMainHub()" class="px-4 py-2 rounded-xl text-sm font-black bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 cursor-pointer">
-                            ↩ 返回主畫面
-                        </button>
+                    <div class="border-b-2 border-slate-200 pb-3">
+                        <h3 class="text-2xl font-black text-teal-900">📥 匯入新增題庫</h3>
+                        <p class="text-xs md:text-sm font-bold text-slate-500">統一欄位：題目、選項A、選項B、選項C、選項D、正確答案（A～D）</p>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-teal-50/60 border-2 border-teal-200 rounded-2xl p-4">
@@ -281,47 +291,72 @@
                     <div id="import-preview-panel" class="hidden bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
                             <span id="import-preview-title" class="font-black text-lg text-slate-900">匯入預覽</span>
-                            <button id="btn-confirm-import" onclick="commitImportedBank()" class="academy-btn px-5 py-2 rounded-xl text-sm font-black bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">
-                                🚀 確認寫入百科資料庫
-                            </button>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="addEditableQuestionRow('import')" class="px-3.5 py-2 rounded-xl text-xs md:text-sm font-black bg-white hover:bg-slate-100 text-teal-900 border-2 border-teal-300 cursor-pointer">
+                                    ➕ 新增一題
+                                </button>
+                                <button onclick="exportQuestionsCsv('import')" class="px-3.5 py-2 rounded-xl text-xs md:text-sm font-black bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-400 cursor-pointer">
+                                    📤 匯出修改
+                                </button>
+                                <button id="btn-confirm-import" onclick="commitImportedBank()" class="academy-btn px-5 py-2 rounded-xl text-sm font-black bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">
+                                    🚀 確認寫入百科資料庫
+                                </button>
+                            </div>
                         </div>
                         <div id="import-editable-list" class="space-y-3 max-h-[460px] overflow-y-auto pr-1"></div>
                     </div>
                 </div>
 
-                <!-- 3-3. 子頁面：刪除原有題庫 -->
+                <!-- 3-3. 子頁面：刪除/修正原有題庫 -->
                 <div id="subpage-delete" class="hidden bg-white/95 border-2 border-rose-200 rounded-3xl p-5 md:p-7 academy-card space-y-5">
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-3">
-                        <div>
-                            <h3 class="text-2xl font-black text-rose-900">🗑️ 刪除原有題庫</h3>
-                            <p class="text-xs md:text-sm font-bold text-slate-500">需先通過「資訊分頁」刪除驗證題目，再勾選欲刪除的題庫</p>
-                        </div>
-                        <button onclick="requestBackToMainHub()" class="px-4 py-2 rounded-xl text-sm font-black bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 cursor-pointer">
-                            ↩ 返回主畫面
-                        </button>
+                    <div class="border-b-2 border-slate-200 pb-3">
+                        <h3 class="text-2xl font-black text-rose-900">🗑️ 刪除/修正原有題庫</h3>
+                        <p class="text-xs md:text-sm font-bold text-slate-500">通過驗證後，可勾選刪除原有題庫，或點擊「提取修正」修改現有題目並儲存</p>
                     </div>
 
                     <div id="delete-auth-box" class="bg-rose-50/70 border-2 border-rose-200 rounded-2xl p-5 space-y-3 max-w-xl">
-                        <div class="text-xs font-black text-rose-700">刪除驗證題目（讀取自資訊分頁）</div>
+                        <div class="text-xs font-black text-rose-700">管理驗證題目（讀取自資訊分頁）</div>
                         <div id="delete-verify-question" class="text-lg font-black text-slate-900">載入中...</div>
                         <div class="flex flex-wrap gap-2 pt-1">
-                            <input type="text" id="delete-verify-input" placeholder="請輸入刪除驗證答案..."
+                            <input type="text" id="delete-verify-input" placeholder="請輸入驗證答案..."
                                 onkeydown="if(event.key==='Enter') submitDeleteVerification()"
                                 class="flex-1 min-w-[200px] bg-white border-2 border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:border-rose-600 outline-none">
                             <button onclick="submitDeleteVerification()" class="px-5 py-2.5 rounded-xl text-sm font-black bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">
-                                🔓 驗證並解鎖刪除
+                                🔓 驗證並解鎖管理
                             </button>
                         </div>
                     </div>
 
-                    <div id="delete-list-box" class="hidden space-y-4">
+                    <div id="delete-list-box" class="hidden space-y-5">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-black text-slate-800 text-base">請勾選要刪除的題庫：</span>
+                            <span class="font-black text-slate-800 text-base">原有題庫清單（可勾選刪除，或點選「提取修正」）：</span>
                             <button onclick="confirmDeleteSelectedBanks()" class="academy-btn px-5 py-2.5 rounded-xl text-sm font-black bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">
                                 🗑️ 刪除勾選題庫
                             </button>
                         </div>
                         <div id="delete-catalog-list" class="space-y-2"></div>
+
+                        <!-- 提取修正編輯區（如同匯入時可修改的樣子） -->
+                        <div id="revise-editor-panel" class="hidden bg-slate-50 border-2 border-amber-400 rounded-2xl p-4 md:p-5 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                                <div>
+                                    <h4 id="revise-preview-title" class="text-lg md:text-xl font-black text-amber-950">提取修正題庫</h4>
+                                    <p class="text-xs font-bold text-slate-500">可直接修改題目、A～D 選項與正確答案，完成後按「儲存修正回資料庫」</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button onclick="addEditableQuestionRow('revise')" class="px-3.5 py-2 rounded-xl text-xs md:text-sm font-black bg-white hover:bg-slate-100 text-blue-900 border-2 border-blue-300 cursor-pointer">
+                                        ➕ 新增一題
+                                    </button>
+                                    <button onclick="exportQuestionsCsv('revise')" class="px-3.5 py-2 rounded-xl text-xs md:text-sm font-black bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-400 cursor-pointer">
+                                        📤 匯出修改
+                                    </button>
+                                    <button id="btn-save-revised-bank" onclick="saveRevisedBankToSheet()" class="academy-btn px-5 py-2 rounded-xl text-xs md:text-sm font-black bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-900 cursor-pointer">
+                                        💾 儲存修正回資料庫
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="revise-editable-list" class="space-y-3 max-h-[520px] overflow-y-auto pr-1"></div>
+                        </div>
                     </div>
                 </div>
 
@@ -348,6 +383,8 @@
         const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxHR3W6PewbTLhyvb_Nk1rF4leS17swJz-PXISZLZATVbWV8PNx5ai66DhInrBFhT4Zcw/exec';
         const FALLBACK_KEY_STORAGE = 'CE_FALLBACK_GEMINI_KEY';
         const QUESTION_CSV_HEADERS = ['題目', '選項A', '選項B', '選項C', '選項D', '正確答案'];
+        const WRITE_BATCH_SIZE = 25;
+        const REQUEST_TIMEOUT_MS = 20000;
 
         let verificationCfg = {
             generate: { question: '安得烈的愛心碼是？', answer: '786' },
@@ -359,6 +396,8 @@
 
         let aiEditableQuestions = [];
         let importEditableQuestions = [];
+        let reviseEditableQuestions = [];
+        let activeReviseTag = '';
         let activeSubpage = null;
 
         const useCustomChk = document.getElementById('use-custom-api-key');
@@ -413,25 +452,98 @@
             initGeneratorEntry();
         }
 
-        async function apiGet(params = {}) {
+        async function fetchWithTimeout(url, options = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                const res = await fetch(url, { ...options, signal: controller.signal });
+                return await res.json();
+            } catch (err) {
+                if (err && err.name === 'AbortError') {
+                    throw new Error(`請求逾時（超過 ${Math.round(timeoutMs / 1000)} 秒未回應）`);
+                }
+                throw err;
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function apiGet(params = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
             const baseUrl = getGasUrl();
             const qs = new URLSearchParams(params).toString();
             const url = qs ? `${baseUrl}?${qs}` : baseUrl;
-            const res = await fetch(url);
-            const data = await res.json();
+            const data = await fetchWithTimeout(url, {}, timeoutMs);
             if (!data.ok) throw new Error(data.error || '讀取失敗');
             return data;
         }
 
-        async function apiPost(payload) {
-            const res = await fetch(getGasUrl(), {
+        async function apiPost(payload, timeoutMs = REQUEST_TIMEOUT_MS) {
+            const data = await fetchWithTimeout(getGasUrl(), {
                 method: 'POST',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify(payload)
-            });
-            const data = await res.json();
+            }, timeoutMs);
             if (!data.ok) throw new Error(data.error || '操作失敗');
             return data;
+        }
+
+        // === 寫入進度（百分比）與逾時引導 ===
+        function showWriteProgress(labelText, pct) {
+            const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+            document.getElementById('write-status-panel').classList.remove('hidden');
+            document.getElementById('write-timeout-guide').classList.add('hidden');
+            document.getElementById('write-progress-label').innerText = labelText;
+            document.getElementById('write-progress-pct').innerText = `${clamped}%`;
+            document.getElementById('write-progress-bar').style.width = `${clamped}%`;
+        }
+
+        function showWriteTimeoutGuide(detailMsg) {
+            document.getElementById('write-status-panel').classList.remove('hidden');
+            document.getElementById('write-progress-label').innerText = '寫入中斷（逾時或發生錯誤）';
+            document.getElementById('write-timeout-detail').innerText = detailMsg;
+            document.getElementById('write-timeout-guide').classList.remove('hidden');
+        }
+
+        function hideWriteStatusPanel() {
+            document.getElementById('write-status-panel').classList.add('hidden');
+            document.getElementById('write-timeout-guide').classList.add('hidden');
+        }
+
+        // 分批寫入題庫（每批 25 題，即時回報完成百分比，單批逾時立即中止並給出指示）
+        async function writeQuestionsInBatches(tag, questions, overwrite) {
+            const total = questions.length;
+            const totalBatches = Math.ceil(total / WRITE_BATCH_SIZE);
+            showWriteProgress(`準備寫入「${tag}」（共 ${total} 題，分 ${totalBatches} 批）...`, 2);
+
+            for (let i = 0; i < totalBatches; i++) {
+                const start = i * WRITE_BATCH_SIZE;
+                const chunk = questions.slice(start, start + WRITE_BATCH_SIZE);
+                const isFirstBatch = i === 0;
+                const modeOverwrite = isFirstBatch ? overwrite : false;
+                const appendMode = !isFirstBatch;
+
+                const startPct = Math.round((i / totalBatches) * 95);
+                showWriteProgress(
+                    `正在寫入第 ${i + 1} / ${totalBatches} 批（${Math.min(start + chunk.length, total)} / ${total} 題）...`,
+                    startPct
+                );
+
+                await apiPost({
+                    action: 'saveBank',
+                    tag,
+                    questions: chunk,
+                    overwrite: modeOverwrite,
+                    append: appendMode
+                }, REQUEST_TIMEOUT_MS);
+
+                const donePct = Math.round(((i + 1) / totalBatches) * 95);
+                showWriteProgress(
+                    `已完成第 ${i + 1} / ${totalBatches} 批寫入...`,
+                    donePct
+                );
+            }
+
+            showWriteProgress(`「${tag}」共 ${total} 題寫入完成！`, 100);
         }
 
         async function initGeneratorEntry() {
@@ -457,17 +569,76 @@
             if (el) el.innerText = String(catalogList.length);
         }
 
-        async function refreshCatalogData() {
+        // 清空所有暫存資料並回到主功能入口
+        function clearAllTemporaryStates() {
+            aiEditableQuestions = [];
+            importEditableQuestions = [];
+            reviseEditableQuestions = [];
+            activeReviseTag = '';
+            activeSubpage = null;
+
+            document.getElementById('subpage-ai').classList.add('hidden');
+            document.getElementById('subpage-import').classList.add('hidden');
+            document.getElementById('subpage-delete').classList.add('hidden');
+
+            document.getElementById('ai-tag-input').value = '';
+            document.getElementById('ai-topic-input').value = '';
+            document.querySelectorAll('#ai-subtopics-grid input[type="checkbox"]').forEach(c => { c.checked = false; });
+            document.getElementById('ai-result-panel').classList.add('hidden');
+            document.getElementById('ai-progress-box').classList.add('hidden');
+            document.getElementById('ai-editable-list').innerHTML = '';
+
+            document.getElementById('import-tag-input').value = '';
+            document.getElementById('import-file-input').value = '';
+            document.getElementById('import-validation-msg').classList.add('hidden');
+            document.getElementById('import-preview-panel').classList.add('hidden');
+            document.getElementById('import-editable-list').innerHTML = '';
+
+            deleteVerified = false;
+            document.getElementById('delete-verify-input').value = '';
+            document.getElementById('delete-auth-box').classList.remove('hidden');
+            document.getElementById('delete-list-box').classList.add('hidden');
+            document.getElementById('revise-editor-panel').classList.add('hidden');
+            document.getElementById('revise-editable-list').innerHTML = '';
+
+            hideWriteStatusPanel();
+        }
+
+        async function confirmRefreshAndResetAll() {
+            const ok = confirm(
+                '二次確認：重新整理目錄將會「清空目前所有暫存資料」（包含尚未寫入的 AI 生成、匯入預覽與修正草稿）並回到主功能入口，確定要繼續嗎？'
+            );
+            if (!ok) return;
+
+            clearAllTemporaryStates();
+
             try {
                 const data = await apiGet({ action: 'bootstrap' });
                 if (data.verification) verificationCfg = data.verification;
                 catalogList = Array.isArray(data.catalog) ? data.catalog : [];
                 updateDbStatusBadge(`📚 已連線目錄（${catalogList.length} 組題庫）`, true);
                 updateHubCatalogCount();
-                if (deleteVerified) renderDeleteCatalogList();
             } catch (err) {
                 alert('重新整理目錄失敗：' + err.message);
             }
+        }
+
+        function hasUnsavedWork() {
+            return (
+                aiEditableQuestions.length > 0 ||
+                importEditableQuestions.length > 0 ||
+                reviseEditableQuestions.length > 0
+            );
+        }
+
+        function confirmLeaveToIndex(event) {
+            if (hasUnsavedWork()) {
+                if (!confirm('離開此頁將遺失尚未儲存的題庫暫存內容，確定要前往全能大百科嗎？')) {
+                    if (event) event.preventDefault();
+                    return false;
+                }
+            }
+            return true;
         }
 
         async function submitEntryVerification() {
@@ -515,35 +686,6 @@
             }
         }
 
-        function hasUnsavedWork() {
-            if (activeSubpage === 'ai' && aiEditableQuestions.length > 0) return true;
-            if (activeSubpage === 'import' && importEditableQuestions.length > 0) return true;
-            return false;
-        }
-
-        function requestBackToMainHub() {
-            if (hasUnsavedWork()) {
-                if (!confirm('目前尚有尚未儲存的題庫內容，返回主畫面將遺失未儲存的編輯或生成結果，確定要返回嗎？')) {
-                    return;
-                }
-            }
-            activeSubpage = null;
-            document.getElementById('subpage-ai').classList.add('hidden');
-            document.getElementById('subpage-import').classList.add('hidden');
-            document.getElementById('subpage-delete').classList.add('hidden');
-            updateHubCatalogCount();
-        }
-
-        function confirmLeaveToIndex(event) {
-            if (hasUnsavedWork()) {
-                if (!confirm('離開此頁將遺失尚未儲存的題庫內容，確定要前往全能大百科嗎？')) {
-                    if (event) event.preventDefault();
-                    return false;
-                }
-            }
-            return true;
-        }
-
         function isTagDuplicate(tag) {
             const clean = String(tag || '').trim();
             return catalogList.some(item => String(item.tag || '').trim() === clean);
@@ -570,7 +712,7 @@
             return Boolean(question && optionA && optionB && optionC && optionD && validAns);
         }
 
-        // === AI 新增題庫（分批生成 + 進度列 + 逐題編輯 + 匯出 + 直接使用） ===
+        // === AI 新增題庫 ===
         async function startBatchAiGeneration() {
             const tag = document.getElementById('ai-tag-input').value.trim();
             const topic = document.getElementById('ai-topic-input').value.trim();
@@ -626,7 +768,7 @@
                         count: askCount,
                         customApiKey,
                         forceCustomKey: Boolean(useCustomChk.checked && forceCustomChk.checked && customApiKey)
-                    });
+                    }, 30000);
 
                     const batchItems = Array.isArray(data.questions) ? data.questions : [];
                     batchItems.forEach(item => {
@@ -664,11 +806,22 @@
             }
         }
 
+        function getQuestionListByMode(mode) {
+            if (mode === 'ai') return aiEditableQuestions;
+            if (mode === 'revise') return reviseEditableQuestions;
+            return importEditableQuestions;
+        }
+
         function renderEditableQuestions(mode, list) {
-            const containerId = mode === 'ai' ? 'ai-editable-list' : 'import-editable-list';
-            const titleId = mode === 'ai' ? 'ai-preview-title' : 'import-preview-title';
-            const container = document.getElementById(containerId);
-            document.getElementById(titleId).innerText = `題庫一覽（共 ${list.length} 題，可逐題修改）`;
+            const mapConfig = {
+                ai: { listId: 'ai-editable-list', titleId: 'ai-preview-title' },
+                import: { listId: 'import-editable-list', titleId: 'import-preview-title' },
+                revise: { listId: 'revise-editable-list', titleId: 'revise-preview-title' }
+            };
+            const cfg = mapConfig[mode] || mapConfig.import;
+            const container = document.getElementById(cfg.listId);
+            const prefix = mode === 'revise' && activeReviseTag ? `【${activeReviseTag}】` : '';
+            document.getElementById(cfg.titleId).innerText = `${prefix}題庫一覽（共 ${list.length} 題，可逐題修改）`;
 
             if (!list.length) {
                 container.innerHTML = '<div class="text-center text-slate-500 font-bold py-6">目前沒有題目，可按「新增一題」建立。</div>';
@@ -723,19 +876,19 @@
         }
 
         function updateQuestionField(mode, idx, field, val) {
-            const targetList = mode === 'ai' ? aiEditableQuestions : importEditableQuestions;
+            const targetList = getQuestionListByMode(mode);
             if (!targetList[idx]) return;
             targetList[idx][field] = field === 'answer' ? normalizeAnswer(val) : val;
         }
 
         function addEditableQuestionRow(mode) {
-            const targetList = mode === 'ai' ? aiEditableQuestions : importEditableQuestions;
+            const targetList = getQuestionListByMode(mode);
             targetList.push({ question: '', optionA: '', optionB: '', optionC: '', optionD: '', answer: 'A' });
             renderEditableQuestions(mode, targetList);
         }
 
         function deleteEditableQuestionRow(mode, idx) {
-            const targetList = mode === 'ai' ? aiEditableQuestions : importEditableQuestions;
+            const targetList = getQuestionListByMode(mode);
             targetList.splice(idx, 1);
             renderEditableQuestions(mode, targetList);
         }
@@ -761,12 +914,14 @@
         }
 
         function exportQuestionsCsv(mode) {
-            const list = mode === 'ai' ? aiEditableQuestions : importEditableQuestions;
+            const list = getQuestionListByMode(mode);
             if (!list.length) {
                 alert('目前沒有可匯出的題目！');
                 return;
             }
-            const tag = (document.getElementById('ai-tag-input').value.trim() || '題庫匯出');
+            const tag = mode === 'revise' && activeReviseTag
+                ? activeReviseTag
+                : (document.getElementById('ai-tag-input').value.trim() || document.getElementById('import-tag-input').value.trim() || '題庫匯出');
             triggerCsvDownload(`${tag}_題庫修改.csv`, toCsvContent(list));
         }
 
@@ -804,14 +959,14 @@
             btn.innerText = '⏳ 寫入中...';
 
             try {
-                await apiPost({ action: 'saveBank', tag, questions: aiEditableQuestions, overwrite: false });
+                await writeQuestionsInBatches(tag, aiEditableQuestions, false);
                 alert(`已將「${tag}」（共 ${aiEditableQuestions.length} 題）寫入百科資料庫並更新目錄！`);
                 aiEditableQuestions = [];
                 document.getElementById('ai-result-panel').classList.add('hidden');
                 document.getElementById('ai-progress-box').classList.add('hidden');
-                await refreshCatalogData();
+                await reloadCatalogOnly();
             } catch (err) {
-                alert('寫入失敗：' + err.message);
+                showWriteTimeoutGuide(`寫入「${tag}」時發生狀況：${err.message}`);
             } finally {
                 btn.disabled = false;
                 btn.innerText = '💾 直接使用';
@@ -938,7 +1093,7 @@
 
                 importEditableQuestions = parsed;
                 msgBox.className = 'p-3.5 rounded-2xl text-sm font-black bg-emerald-50 border-2 border-emerald-300 text-emerald-800';
-                msgBox.innerText = `✅ 驗證通過！標籤「${tag}」共 ${parsed.length} 題欄位完整，可預覽並寫入資料庫。`;
+                msgBox.innerText = `✅ 驗證通過！標籤「${tag}」共 ${parsed.length} 題欄位完整，可預覽修改並寫入資料庫。`;
                 renderEditableQuestions('import', importEditableQuestions);
                 document.getElementById('import-preview-panel').classList.remove('hidden');
             };
@@ -965,31 +1120,31 @@
             btn.innerText = '⏳ 寫入中...';
 
             try {
-                await apiPost({ action: 'saveBank', tag, questions: importEditableQuestions, overwrite: false });
+                await writeQuestionsInBatches(tag, importEditableQuestions, false);
                 alert(`已成功匯入題庫「${tag}」（共 ${importEditableQuestions.length} 題）！`);
                 importEditableQuestions = [];
                 document.getElementById('import-preview-panel').classList.add('hidden');
                 document.getElementById('import-file-input').value = '';
-                await refreshCatalogData();
+                await reloadCatalogOnly();
             } catch (err) {
-                alert('匯入寫入失敗：' + err.message);
+                showWriteTimeoutGuide(`匯入寫入「${tag}」時發生狀況：${err.message}`);
             } finally {
                 btn.disabled = false;
                 btn.innerText = '🚀 確認寫入百科資料庫';
             }
         }
 
-        // === 刪除原有題庫 ===
+        // === 刪除/修正原有題庫 ===
         async function submitDeleteVerification() {
             const rawAns = document.getElementById('delete-verify-input').value.trim();
             if (!rawAns) {
-                alert('請輸入刪除驗證答案！');
+                alert('請輸入驗證答案！');
                 return;
             }
             try {
                 const res = await apiPost({ action: 'verify', type: 'delete', answer: rawAns });
                 if (!res.verified) {
-                    alert('刪除驗證答案不正確！');
+                    alert('驗證答案不正確！');
                     return;
                 }
                 deleteVerified = true;
@@ -1012,19 +1167,85 @@
         function renderDeleteCatalogList() {
             const container = document.getElementById('delete-catalog-list');
             if (!catalogList.length) {
-                container.innerHTML = '<div class="text-slate-500 font-bold py-4 text-center bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">目前沒有可刪除的題庫。</div>';
+                container.innerHTML = '<div class="text-slate-500 font-bold py-4 text-center bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">目前沒有可管理的題庫。</div>';
                 return;
             }
             container.innerHTML = catalogList.map(item => `
-                <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 hover:border-rose-300 cursor-pointer">
-                    <div class="flex items-center gap-2.5 truncate">
+                <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 hover:border-rose-300">
+                    <label class="flex items-center gap-2.5 truncate cursor-pointer flex-grow">
                         <input type="checkbox" class="delete-bank-chk w-4 h-4 accent-rose-600 cursor-pointer" value="${escapeHtml(item.tag)}">
                         <span class="font-black text-slate-900 text-base truncate">${escapeHtml(item.tag)}</span>
                         <span class="text-xs font-black bg-rose-50 text-rose-800 border border-rose-200 px-2.5 py-0.5 rounded-full">${item.count} 題</span>
-                    </div>
-                    <span class="text-xs font-bold text-slate-500">${escapeHtml(item.updatedAt || '')}</span>
-                </label>
+                        <span class="text-xs font-bold text-slate-500 hidden sm:inline">${escapeHtml(item.updatedAt || '')}</span>
+                    </label>
+                    <button onclick="extractBankForRevision('${escapeHtml(item.tag)}')" class="px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-black bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 cursor-pointer flex-shrink-0">
+                        ✏️ 提取修正
+                    </button>
+                </div>
             `).join('');
+        }
+
+        function convertGameQuestionToEditable(q) {
+            const opts = Array.isArray(q.options) ? q.options : [];
+            const ansIdx = Number.isInteger(q.answer) ? q.answer : 0;
+            const letters = ['A', 'B', 'C', 'D'];
+            return {
+                question: String(q.question || '').trim(),
+                optionA: String(opts[0] ?? q.optionA ?? '').trim(),
+                optionB: String(opts[1] ?? q.optionB ?? '').trim(),
+                optionC: String(opts[2] ?? q.optionC ?? '').trim(),
+                optionD: String(opts[3] ?? q.optionD ?? '').trim(),
+                answer: letters[ansIdx] || normalizeAnswer(q.answer)
+            };
+        }
+
+        async function extractBankForRevision(tag) {
+            if (!deleteVerified) return;
+            try {
+                const data = await apiGet({ action: 'questions', tags: encodeURIComponent(tag) });
+                const rawList = Array.isArray(data.questions) ? data.questions : [];
+                activeReviseTag = tag;
+                reviseEditableQuestions = rawList.map(convertGameQuestionToEditable);
+                renderEditableQuestions('revise', reviseEditableQuestions);
+                document.getElementById('revise-editor-panel').classList.remove('hidden');
+                document.getElementById('revise-editor-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } catch (err) {
+                alert(`提取題庫「${tag}」失敗：` + err.message);
+            }
+        }
+
+        async function saveRevisedBankToSheet() {
+            if (!deleteVerified || !activeReviseTag) return;
+            if (!reviseEditableQuestions.length || !reviseEditableQuestions.every(validateQuestionItem)) {
+                alert('請確認每一題皆具備完整題目、A～D 選項與合法正確答案！');
+                return;
+            }
+
+            const btn = document.getElementById('btn-save-revised-bank');
+            btn.disabled = true;
+            btn.innerText = '⏳ 儲存中...';
+
+            try {
+                await writeQuestionsInBatches(activeReviseTag, reviseEditableQuestions, true);
+                alert(`已將「${activeReviseTag}」修正內容（共 ${reviseEditableQuestions.length} 題）儲存回百科資料庫！`);
+                await reloadCatalogOnly();
+            } catch (err) {
+                showWriteTimeoutGuide(`儲存修正「${activeReviseTag}」時發生狀況：${err.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = '💾 儲存修正回資料庫';
+            }
+        }
+
+        async function reloadCatalogOnly() {
+            try {
+                const data = await apiGet({ action: 'bootstrap' });
+                if (data.verification) verificationCfg = data.verification;
+                catalogList = Array.isArray(data.catalog) ? data.catalog : [];
+                updateDbStatusBadge(`📚 已連線目錄（${catalogList.length} 組題庫）`, true);
+                updateHubCatalogCount();
+                if (deleteVerified) renderDeleteCatalogList();
+            } catch (_) {}
         }
 
         async function confirmDeleteSelectedBanks() {
@@ -1039,8 +1260,13 @@
             }
             try {
                 const res = await apiPost({ action: 'deleteBanks', tags });
+                if (tags.includes(activeReviseTag)) {
+                    activeReviseTag = '';
+                    reviseEditableQuestions = [];
+                    document.getElementById('revise-editor-panel').classList.add('hidden');
+                }
                 alert(`已刪除 ${res.deletedCount} 個題庫並同步更新目錄！`);
-                await refreshCatalogData();
+                await reloadCatalogOnly();
             } catch (err) {
                 alert('刪除失敗：' + err.message);
             }
