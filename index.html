@@ -39,6 +39,12 @@
             transform: translateY(3px);
             box-shadow: 0 2px 0 rgba(15, 23, 42, 0.25);
         }
+        .choice-card {
+            transition: all 0.14s ease;
+        }
+        .choice-card:hover {
+            transform: translateY(-2px);
+        }
     </style>
 </head>
 <body class="min-h-screen w-screen flex flex-col justify-between overflow-x-hidden">
@@ -113,15 +119,15 @@
             </div>
         </div>
 
-        <div id="view-selection" class="hidden w-full max-w-5xl bg-white/95 border-2 border-blue-200 rounded-3xl p-5 md:p-7 academy-card flex flex-col justify-between gap-5">
+        <div id="view-selection" class="hidden w-full max-w-6xl bg-white/95 border-2 border-blue-200 rounded-3xl p-5 md:p-7 academy-card flex flex-col justify-between gap-6">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-3">
                 <div>
                     <h2 class="text-2xl md:text-3xl font-black text-blue-900">🗂️ 題庫標籤與賽制選擇</h2>
                     <p class="text-sm md:text-base font-black text-teal-700 mt-1">
-                        💡 選擇多個題庫＝合併多個對應題庫分頁進行遊戲（最少 1 個、至多 9 個）
+                        💡 先點選分類標籤卡片篩選相關題庫，再從下方 9 格下拉選單挑選題庫（最少 1 個、至多 9 個）
                     </p>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                     <button onclick="clearAllBankSlots()" class="px-3.5 py-2 rounded-xl text-sm font-black bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 cursor-pointer">
                         🧹 清空已選題庫
                     </button>
@@ -134,36 +140,46 @@
                 </div>
             </div>
 
-            <div class="space-y-3">
+            <!-- 1. 分類標籤選擇卡片 -->
+            <div class="space-y-3 bg-slate-50/90 p-4 rounded-2xl border-2 border-slate-200">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="font-black text-slate-800 text-base">
-                        1. 選擇題庫標籤（最少 1 個，至多 9 個）<span id="selected-tags-summary" class="text-teal-700 ml-2">已選 0 / 9 個題庫（共 0 題）</span>
+                        1. 點選分類標籤卡片（篩選相關題庫）<span id="selected-category-filter-label" class="text-blue-700 ml-2 text-sm">目前：全部題庫</span>
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="clearCategoryFilter()" class="px-3 py-1 rounded-xl text-xs font-black bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 cursor-pointer">
+                            顯示全部題庫
+                        </button>
+                    </div>
+                </div>
+                <div id="category-cards-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
+                    <div class="col-span-full text-center text-slate-500 font-bold py-4">正在讀取分類標籤...</div>
+                </div>
+            </div>
+
+            <!-- 2. 相關題庫 9 格下拉選單 -->
+            <div class="space-y-3 bg-blue-50/50 p-4 rounded-2xl border-2 border-blue-200">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-black text-slate-800 text-base">
+                        2. 選擇相關題庫標籤（最少 1 個，至多 9 個）<span id="selected-tags-summary" class="text-teal-700 ml-2">已選 0 / 9 個題庫（共 0 題）</span>
                     </span>
                 </div>
 
-                <div id="tag-select-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 min-h-[190px] bg-slate-50 p-4 rounded-2xl border-2 border-slate-200">
+                <div id="tag-select-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 min-h-[190px]">
                     <div class="col-span-full text-center text-slate-500 font-bold py-10">正在讀取百科資料庫目錄分頁...</div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-blue-50/70 p-4 rounded-2xl border-2 border-blue-200">
-                <div class="flex flex-col gap-1.5">
-                    <label for="select-question-count" class="font-black text-slate-800 text-sm">2. 選擇出題題數</label>
-                    <select id="select-question-count" class="bg-white text-blue-950 font-black p-3 rounded-xl border-2 border-blue-300 outline-none focus:border-blue-600 text-base cursor-pointer">
-                        <option value="10" selected>10 題</option>
-                        <option value="15">15 題</option>
-                        <option value="20">20 題</option>
-                        <option value="25">25 題</option>
-                        <option value="30">30 題</option>
-                    </select>
+            <!-- 3 & 4. 出題題數與競賽模式（皆以選擇卡片呈現） -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="bg-slate-50/90 p-4 rounded-2xl border-2 border-slate-200 space-y-2.5">
+                    <span class="block font-black text-slate-800 text-base">3. 選擇出題題數（點選卡片）</span>
+                    <div id="question-count-cards" class="grid grid-cols-5 gap-2"></div>
                 </div>
 
-                <div class="flex flex-col gap-1.5">
-                    <label for="select-game-mode" class="font-black text-slate-800 text-sm">3. 選擇競賽模式</label>
-                    <select id="select-game-mode" class="bg-white text-teal-950 font-black p-3 rounded-xl border-2 border-teal-300 outline-none focus:border-teal-600 text-base cursor-pointer">
-                        <option value="solo" selected>個人賽</option>
-                        <option value="team">紅白團體賽</option>
-                    </select>
+                <div class="bg-teal-50/60 p-4 rounded-2xl border-2 border-teal-200 space-y-2.5">
+                    <span class="block font-black text-slate-800 text-base">4. 選擇競賽模式（點選卡片）</span>
+                    <div id="game-mode-cards" class="grid grid-cols-2 gap-3"></div>
                 </div>
             </div>
 
@@ -280,7 +296,6 @@
                     <div id="team-champion-content" class="w-full max-w-3xl space-y-4"></div>
                 </div>
 
-                <!-- 頒獎畫面左下角：比照遊戲背景音樂調控器位置與樣式 -->
                 <div class="absolute bottom-4 left-5 z-[70] w-[300px] sm:w-[340px] bg-white/95 border-2 border-amber-300 rounded-2xl px-4 py-2.5 academy-card space-y-1">
                     <div class="flex items-center justify-between text-xs md:text-sm font-black text-slate-800">
                         <span class="flex items-center gap-1.5 truncate">
@@ -353,14 +368,20 @@
         const AWARD_AUDIO_FILE = 'Victory_Lap.mp3';
         const BASE_SCORE = 20;
         const MAX_BANK_SLOTS = 9;
+        const QUESTION_COUNT_OPTIONS = [10, 15, 20, 25, 30];
+        const GAME_MODE_OPTIONS = [
+            { value: 'solo', title: '👤 個人賽', desc: '取前三名榮耀頒獎' },
+            { value: 'team', title: '🔴⚪ 紅白團體賽', desc: '分紅白兩隊比拼總分' }
+        ];
 
         const DEMO_CATALOG = [
-            { sheetName: '示範_安得烈', tag: '安得烈慈善協會', count: 6, updatedAt: '示範資料' },
-            { sheetName: '示範_三年級國文', tag: '三年級國文', count: 6, updatedAt: '示範資料' },
-            { sheetName: '示範_五年級英文', tag: '五年級英文', count: 6, updatedAt: '示範資料' }
+            { sheetName: '示範_安得烈', tag: '安得烈慈善協會', count: 6, updatedAt: '示範資料', labels: ['安得烈食物銀行', 'ESG'] },
+            { sheetName: '示範_三年級國文', tag: '三年級國文', count: 6, updatedAt: '示範資料', labels: ['國文'] },
+            { sheetName: '示範_五年級英文', tag: '五年級英文', count: 6, updatedAt: '示範資料', labels: ['英文'] }
         ];
 
         let catalogList = [];
+        let selectedCategoryLabels = [];
         let bankSlots = Array(MAX_BANK_SLOTS).fill('');
 
         let peer = null;
@@ -393,10 +414,32 @@
                 setBgmVolume(60);
                 AwardCelebration.setVolume(60);
                 updateDbStatusBadge();
+                renderQuestionCountCards();
+                renderGameModeCards();
                 initHostPeer();
                 refreshCatalogFromSheet(true);
             }
         };
+
+        function normalizeCatalogItem(item) {
+            const rawLabels = Array.isArray(item.labels) ? item.labels : [];
+            const labels = [];
+            const seen = new Set();
+            rawLabels.forEach(l => {
+                const clean = String(l || '').trim();
+                if (clean && !seen.has(clean)) {
+                    seen.add(clean);
+                    labels.push(clean);
+                }
+            });
+            return {
+                sheetName: String(item.sheetName || '').trim(),
+                tag: String(item.tag || '').trim(),
+                count: Number(item.count || 0),
+                updatedAt: item.updatedAt ? String(item.updatedAt) : '',
+                labels: labels.length > 0 ? labels : ['未分類']
+            };
+        }
 
         function sortCatalogByName(list) {
             return [...list].sort((a, b) =>
@@ -405,6 +448,30 @@
                     sensitivity: 'base'
                 })
             );
+        }
+
+        function getAllCategoryLabels() {
+            const counts = new Map();
+            catalogList.forEach(item => {
+                const itemLabels = Array.isArray(item.labels) && item.labels.length > 0 ? item.labels : ['未分類'];
+                itemLabels.forEach(lbl => {
+                    counts.set(lbl, (counts.get(lbl) || 0) + 1);
+                });
+            });
+            return Array.from(counts.entries())
+                .sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'zh-Hant', {
+                    numeric: true,
+                    sensitivity: 'base'
+                }))
+                .map(([name, bankCount]) => ({ name, bankCount }));
+        }
+
+        function getFilteredCatalogList() {
+            if (!selectedCategoryLabels.length) return catalogList;
+            return catalogList.filter(item => {
+                const itemLabels = Array.isArray(item.labels) && item.labels.length > 0 ? item.labels : ['未分類'];
+                return itemLabels.some(lbl => selectedCategoryLabels.includes(lbl));
+            });
         }
 
         function getGasUrl() {
@@ -485,20 +552,26 @@
                 const res = await fetch(`${url}?action=catalog`);
                 const data = await res.json();
                 if (!data.ok) throw new Error(data.error || '讀取目錄失敗');
-                const rawList = Array.isArray(data.catalog) ? data.catalog : [];
+                const rawList = Array.isArray(data.catalog) ? data.catalog.map(normalizeCatalogItem) : [];
                 catalogList = sortCatalogByName(rawList);
                 const validTags = new Set(catalogList.map(c => c.tag));
                 bankSlots = bankSlots.map(t => (validTags.has(t) ? t : ''));
+                const validLabels = new Set(getAllCategoryLabels().map(c => c.name));
+                selectedCategoryLabels = selectedCategoryLabels.filter(l => validLabels.has(l));
                 updateDbStatusBadge(`📚 已連線目錄（${catalogList.length} 組題庫）`, true);
+                renderCategoryCards();
                 renderBankDropdownGrid();
             } catch (err) {
                 if (!silent) {
                     alert('讀取百科資料庫目錄失敗，暫時改用示範目錄：\n' + err.message);
                 }
-                catalogList = sortCatalogByName(DEMO_CATALOG);
+                catalogList = sortCatalogByName(DEMO_CATALOG.map(normalizeCatalogItem));
                 const validTags = new Set(catalogList.map(c => c.tag));
                 bankSlots = bankSlots.map(t => (validTags.has(t) ? t : ''));
+                const validLabels = new Set(getAllCategoryLabels().map(c => c.name));
+                selectedCategoryLabels = selectedCategoryLabels.filter(l => validLabels.has(l));
                 updateDbStatusBadge('⚠️ 連線異常，使用示範目錄', false);
+                renderCategoryCards();
                 renderBankDropdownGrid();
             }
         }
@@ -506,9 +579,12 @@
         function openSelectionScreen() {
             document.getElementById('view-lobby').classList.add('hidden');
             document.getElementById('view-selection').classList.remove('hidden');
+            renderQuestionCountCards();
+            renderGameModeCards();
             if (catalogList.length === 0) {
                 refreshCatalogFromSheet(true);
             } else {
+                renderCategoryCards();
                 renderBankDropdownGrid();
             }
         }
@@ -516,6 +592,59 @@
         function backToLobby() {
             document.getElementById('view-selection').classList.add('hidden');
             document.getElementById('view-lobby').classList.remove('hidden');
+        }
+
+        function clearCategoryFilter() {
+            selectedCategoryLabels = [];
+            renderCategoryCards();
+            renderBankDropdownGrid();
+        }
+
+        function toggleCategoryCard(labelName) {
+            const clean = String(labelName || '').trim();
+            if (!clean) return;
+            if (selectedCategoryLabels.includes(clean)) {
+                selectedCategoryLabels = selectedCategoryLabels.filter(x => x !== clean);
+            } else {
+                selectedCategoryLabels = [...selectedCategoryLabels, clean];
+            }
+            renderCategoryCards();
+            renderBankDropdownGrid();
+        }
+
+        function renderCategoryCards() {
+            const grid = document.getElementById('category-cards-grid');
+            const filterLabelEl = document.getElementById('selected-category-filter-label');
+            const categories = getAllCategoryLabels();
+
+            if (filterLabelEl) {
+                filterLabelEl.innerText = selectedCategoryLabels.length > 0
+                    ? `目前篩選：${selectedCategoryLabels.join('、')}`
+                    : '目前：全部題庫';
+            }
+
+            if (!categories.length) {
+                grid.innerHTML = '<div class="col-span-full text-center text-slate-500 font-bold py-4">尚無分類標籤</div>';
+                return;
+            }
+
+            grid.innerHTML = '';
+            categories.forEach(cat => {
+                const isSelected = selectedCategoryLabels.includes(cat.name);
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = `choice-card p-3 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between gap-1 ${
+                    isSelected
+                        ? 'bg-blue-600 border-blue-900 text-white shadow-md'
+                        : 'bg-white border-slate-200 hover:border-blue-400 text-slate-800'
+                }`;
+                card.innerHTML = `
+                    <div class="font-black text-sm md:text-base truncate">${isSelected ? '✓ ' : '🏷️ '}${escapeHtml(cat.name)}</div>
+                    <div class="text-xs font-bold ${isSelected ? 'text-blue-100' : 'text-slate-500'}">${cat.bankCount} 個相關題庫</div>
+                `;
+                card.addEventListener('click', () => toggleCategoryCard(cat.name));
+                grid.appendChild(card);
+            });
         }
 
         function clearAllBankSlots() {
@@ -532,6 +661,11 @@
                 updateSelectedTagsSummary();
                 return;
             }
+
+            const matchedBanks = getFilteredCatalogList();
+            const unmatchedBanks = selectedCategoryLabels.length > 0
+                ? catalogList.filter(item => !matchedBanks.some(m => m.tag === item.tag))
+                : [];
 
             for (let slotIdx = 0; slotIdx < MAX_BANK_SLOTS; slotIdx++) {
                 const currentVal = bankSlots[slotIdx] || '';
@@ -557,20 +691,53 @@
 
                 const emptyOpt = document.createElement('option');
                 emptyOpt.value = '';
-                emptyOpt.textContent = '-- 請選擇題庫（可留空） --';
+                emptyOpt.textContent = '-- 請選擇相關題庫（可留空） --';
                 select.appendChild(emptyOpt);
 
-                catalogList.forEach(item => {
-                    const opt = document.createElement('option');
-                    opt.value = item.tag;
-                    const isTaken = usedByOthers.has(item.tag);
-                    opt.disabled = isTaken;
-                    opt.textContent = `${item.tag}（${item.count} 題）${isTaken ? ' [已於其他格選取]' : ''}`;
-                    if (item.tag === currentVal) {
-                        opt.selected = true;
+                if (selectedCategoryLabels.length > 0 && matchedBanks.length > 0) {
+                    const relGroup = document.createElement('optgroup');
+                    relGroup.label = `符合分類（${selectedCategoryLabels.join('、')}）`;
+                    matchedBanks.forEach(item => {
+                        const opt = document.createElement('option');
+                        opt.value = item.tag;
+                        const isTaken = usedByOthers.has(item.tag);
+                        opt.disabled = isTaken;
+                        const lblText = item.labels && item.labels.length ? ` [${item.labels.join('/')}]` : '';
+                        opt.textContent = `${item.tag}（${item.count} 題）${lblText}${isTaken ? ' [已選]' : ''}`;
+                        if (item.tag === currentVal) opt.selected = true;
+                        relGroup.appendChild(opt);
+                    });
+                    select.appendChild(relGroup);
+
+                    if (unmatchedBanks.length > 0) {
+                        const otherGroup = document.createElement('optgroup');
+                        otherGroup.label = '其他題庫';
+                        unmatchedBanks.forEach(item => {
+                            const opt = document.createElement('option');
+                            opt.value = item.tag;
+                            const isTaken = usedByOthers.has(item.tag);
+                            opt.disabled = isTaken;
+                            const lblText = item.labels && item.labels.length ? ` [${item.labels.join('/')}]` : '';
+                            opt.textContent = `${item.tag}（${item.count} 題）${lblText}${isTaken ? ' [已選]' : ''}`;
+                            if (item.tag === currentVal) opt.selected = true;
+                            otherGroup.appendChild(opt);
+                        });
+                        select.appendChild(otherGroup);
                     }
-                    select.appendChild(opt);
-                });
+                } else {
+                    catalogList.forEach(item => {
+                        const opt = document.createElement('option');
+                        opt.value = item.tag;
+                        const isTaken = usedByOthers.has(item.tag);
+                        opt.disabled = isTaken;
+                        const lblText = item.labels && item.labels.length ? ` [${item.labels.join('/')}]` : '';
+                        opt.textContent = `${item.tag}（${item.count} 題）${lblText}${isTaken ? ' [已於其他格選取]' : ''}`;
+                        if (item.tag === currentVal) {
+                            opt.selected = true;
+                        }
+                        select.appendChild(opt);
+                    });
+                }
 
                 select.addEventListener('change', (e) => {
                     bankSlots[slotIdx] = String(e.target.value || '');
@@ -583,6 +750,55 @@
             }
 
             updateSelectedTagsSummary();
+        }
+
+        function renderQuestionCountCards() {
+            const container = document.getElementById('question-count-cards');
+            if (!container) return;
+            container.innerHTML = '';
+
+            QUESTION_COUNT_OPTIONS.forEach(cnt => {
+                const active = questionCountTarget === cnt;
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = `choice-card py-3 px-2 rounded-2xl border-2 text-center cursor-pointer font-black text-base md:text-lg ${
+                    active
+                        ? 'bg-blue-600 border-blue-900 text-white shadow-md'
+                        : 'bg-white border-slate-200 hover:border-blue-400 text-slate-800'
+                }`;
+                card.innerText = `${cnt} 題`;
+                card.addEventListener('click', () => {
+                    questionCountTarget = cnt;
+                    renderQuestionCountCards();
+                });
+                container.appendChild(card);
+            });
+        }
+
+        function renderGameModeCards() {
+            const container = document.getElementById('game-mode-cards');
+            if (!container) return;
+            container.innerHTML = '';
+
+            GAME_MODE_OPTIONS.forEach(opt => {
+                const active = gameMode === opt.value;
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = `choice-card p-3 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-center ${
+                    active
+                        ? 'bg-teal-600 border-teal-900 text-white shadow-md'
+                        : 'bg-white border-slate-200 hover:border-teal-400 text-slate-800'
+                }`;
+                card.innerHTML = `
+                    <div class="font-black text-base md:text-lg">${escapeHtml(opt.title)}</div>
+                    <div class="text-xs font-bold ${active ? 'text-teal-100' : 'text-slate-500'}">${escapeHtml(opt.desc)}</div>
+                `;
+                card.addEventListener('click', () => {
+                    gameMode = opt.value;
+                    renderGameModeCards();
+                });
+                container.appendChild(card);
+            });
         }
 
         function getSelectedBankTags() {
@@ -624,9 +840,6 @@
             if (tagsArr.length > MAX_BANK_SLOTS) {
                 return alert(`至多只能選擇 ${MAX_BANK_SLOTS} 個題庫！`);
             }
-
-            questionCountTarget = parseInt(document.getElementById('select-question-count').value, 10);
-            gameMode = document.getElementById('select-game-mode').value;
 
             const btn = document.getElementById('btn-start-game');
             btn.disabled = true;
@@ -1048,7 +1261,6 @@
             });
         }
 
-        // === 頒獎慶祝：Victory_Lap.mp3 音訊起伏煙火 + 15 秒後每秒降 10% 音量 + 左下角音量調控 ===
         const AwardCelebration = (() => {
             const FADE_AFTER_MS = 15000;
             const FADE_STEP_MS = 1000;
