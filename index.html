@@ -118,10 +118,13 @@
                 <div>
                     <h2 class="text-2xl md:text-3xl font-black text-blue-900">🗂️ 題庫標籤與賽制選擇</h2>
                     <p class="text-sm md:text-base font-black text-teal-700 mt-1">
-                        💡 勾選多個標籤＝合併多個對應題庫分頁進行遊戲
+                        💡 選擇多個題庫＝合併多個對應題庫分頁進行遊戲（最少 1 個、至多 9 個）
                     </p>
                 </div>
                 <div class="flex items-center gap-2">
+                    <button onclick="clearAllBankSlots()" class="px-3.5 py-2 rounded-xl text-sm font-black bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 cursor-pointer">
+                        🧹 清空已選題庫
+                    </button>
                     <button onclick="refreshCatalogFromSheet()" class="px-3.5 py-2 rounded-xl text-sm font-black bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-300 cursor-pointer">
                         🔄 重新載入目錄
                     </button>
@@ -134,12 +137,11 @@
             <div class="space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="font-black text-slate-800 text-base">
-                        1. 勾選題庫標籤<span id="selected-tags-summary" class="text-teal-700 ml-2">已選 0 個標籤（共 0 題）</span>
+                        1. 選擇題庫標籤（最少 1 個，至多 9 個）<span id="selected-tags-summary" class="text-teal-700 ml-2">已選 0 / 9 個題庫（共 0 題）</span>
                     </span>
-                    <div id="tag-pagination-controls" class="flex items-center gap-2"></div>
                 </div>
 
-                <div id="tag-checkbox-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 min-h-[190px] bg-slate-50 p-4 rounded-2xl border-2 border-slate-200">
+                <div id="tag-select-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 min-h-[190px] bg-slate-50 p-4 rounded-2xl border-2 border-slate-200">
                     <div class="col-span-full text-center text-slate-500 font-bold py-10">正在讀取百科資料庫目錄分頁...</div>
                 </div>
             </div>
@@ -350,7 +352,7 @@
         const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxHR3W6PewbTLhyvb_Nk1rF4leS17swJz-PXISZLZATVbWV8PNx5ai66DhInrBFhT4Zcw/exec';
         const AWARD_AUDIO_FILE = 'Victory_Lap.mp3';
         const BASE_SCORE = 20;
-        const TAGS_PER_PAGE = 9;
+        const MAX_BANK_SLOTS = 9;
 
         const DEMO_CATALOG = [
             { sheetName: '示範_安得烈', tag: '安得烈慈善協會', count: 6, updatedAt: '示範資料' },
@@ -359,8 +361,7 @@
         ];
 
         let catalogList = [];
-        let selectedTags = new Set();
-        let currentTagPage = 1;
+        let bankSlots = Array(MAX_BANK_SLOTS).fill('');
 
         let peer = null;
         let hostConn = null;
@@ -486,16 +487,19 @@
                 if (!data.ok) throw new Error(data.error || '讀取目錄失敗');
                 const rawList = Array.isArray(data.catalog) ? data.catalog : [];
                 catalogList = sortCatalogByName(rawList);
+                const validTags = new Set(catalogList.map(c => c.tag));
+                bankSlots = bankSlots.map(t => (validTags.has(t) ? t : ''));
                 updateDbStatusBadge(`📚 已連線目錄（${catalogList.length} 組題庫）`, true);
-                currentTagPage = 1;
-                renderTagSelectionUI();
+                renderBankDropdownGrid();
             } catch (err) {
                 if (!silent) {
                     alert('讀取百科資料庫目錄失敗，暫時改用示範目錄：\n' + err.message);
                 }
                 catalogList = sortCatalogByName(DEMO_CATALOG);
+                const validTags = new Set(catalogList.map(c => c.tag));
+                bankSlots = bankSlots.map(t => (validTags.has(t) ? t : ''));
                 updateDbStatusBadge('⚠️ 連線異常，使用示範目錄', false);
-                renderTagSelectionUI();
+                renderBankDropdownGrid();
             }
         }
 
@@ -505,7 +509,7 @@
             if (catalogList.length === 0) {
                 refreshCatalogFromSheet(true);
             } else {
-                renderTagSelectionUI();
+                renderBankDropdownGrid();
             }
         }
 
@@ -514,11 +518,14 @@
             document.getElementById('view-lobby').classList.remove('hidden');
         }
 
-        function renderTagSelectionUI() {
-            const grid = document.getElementById('tag-checkbox-grid');
-            const pager = document.getElementById('tag-pagination-controls');
+        function clearAllBankSlots() {
+            bankSlots = Array(MAX_BANK_SLOTS).fill('');
+            renderBankDropdownGrid();
+        }
+
+        function renderBankDropdownGrid() {
+            const grid = document.getElementById('tag-select-grid');
             grid.innerHTML = '';
-            pager.innerHTML = '';
 
             if (catalogList.length === 0) {
                 grid.innerHTML = '<div class="col-span-full text-center text-slate-500 font-bold py-10">目前目錄分頁沒有題庫，請先至「大百科生成」建立題庫。</div>';
@@ -526,68 +533,78 @@
                 return;
             }
 
-            const totalPages = Math.max(1, Math.ceil(catalogList.length / TAGS_PER_PAGE));
-            if (currentTagPage > totalPages) currentTagPage = totalPages;
+            for (let slotIdx = 0; slotIdx < MAX_BANK_SLOTS; slotIdx++) {
+                const currentVal = bankSlots[slotIdx] || '';
+                const usedByOthers = new Set(
+                    bankSlots.filter((t, i) => i !== slotIdx && Boolean(t))
+                );
 
-            const startIdx = (currentTagPage - 1) * TAGS_PER_PAGE;
-            const pageItems = catalogList.slice(startIdx, startIdx + TAGS_PER_PAGE);
-
-            pageItems.forEach(item => {
-                const checked = selectedTags.has(item.tag);
-                const label = document.createElement('label');
-                label.className = `flex items-center justify-between gap-2 p-3.5 rounded-2xl border-2 cursor-pointer transition select-none ${
-                    checked
-                        ? 'bg-blue-50 border-blue-600 shadow-sm'
-                        : 'bg-white border-slate-200 hover:border-blue-300'
+                const wrapper = document.createElement('div');
+                wrapper.className = `p-3 rounded-2xl border-2 transition flex flex-col gap-1.5 ${
+                    currentVal
+                        ? 'bg-blue-50 border-blue-500 shadow-sm'
+                        : 'bg-white border-slate-200'
                 }`;
-                label.innerHTML = `
-                    <div class="flex items-center gap-2.5 truncate">
-                        <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleTagSelection('${escapeHtml(item.tag)}', this.checked)" class="w-5 h-5 accent-blue-600 cursor-pointer">
-                        <span class="font-black text-slate-800 text-base truncate">${escapeHtml(item.tag)}</span>
-                    </div>
-                    <span class="text-xs font-black bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-0.5 rounded-full flex-shrink-0">${item.count} 題</span>
-                `;
-                grid.appendChild(label);
-            });
 
-            if (totalPages > 1) {
-                const prevBtn = document.createElement('button');
-                prevBtn.innerText = '上一頁';
-                prevBtn.disabled = currentTagPage <= 1;
-                prevBtn.className = 'px-3 py-1 rounded-lg text-xs font-black bg-white border border-slate-300 disabled:opacity-40 cursor-pointer';
-                prevBtn.onclick = () => { currentTagPage--; renderTagSelectionUI(); };
+                const label = document.createElement('label');
+                label.setAttribute('for', `bank-slot-select-${slotIdx}`);
+                label.className = 'text-xs font-black text-slate-600 flex items-center justify-between';
+                label.innerHTML = `<span>題庫 #${slotIdx + 1}</span><span>${currentVal ? '✅ 已選' : '未選'}</span>`;
 
-                const pageInfo = document.createElement('span');
-                pageInfo.className = 'text-xs font-black text-slate-700 px-1';
-                pageInfo.innerText = `第 ${currentTagPage} / ${totalPages} 頁`;
+                const select = document.createElement('select');
+                select.id = `bank-slot-select-${slotIdx}`;
+                select.className = 'bg-slate-50 text-slate-900 font-black p-2.5 rounded-xl border-2 border-slate-300 outline-none focus:border-blue-600 text-sm cursor-pointer';
 
-                const nextBtn = document.createElement('button');
-                nextBtn.innerText = '下一頁';
-                nextBtn.disabled = currentTagPage >= totalPages;
-                nextBtn.className = 'px-3 py-1 rounded-lg text-xs font-black bg-white border border-slate-300 disabled:opacity-40 cursor-pointer';
-                nextBtn.onclick = () => { currentTagPage++; renderTagSelectionUI(); };
+                const emptyOpt = document.createElement('option');
+                emptyOpt.value = '';
+                emptyOpt.textContent = '-- 請選擇題庫（可留空） --';
+                select.appendChild(emptyOpt);
 
-                pager.appendChild(prevBtn);
-                pager.appendChild(pageInfo);
-                pager.appendChild(nextBtn);
+                catalogList.forEach(item => {
+                    const opt = document.createElement('option');
+                    opt.value = item.tag;
+                    const isTaken = usedByOthers.has(item.tag);
+                    opt.disabled = isTaken;
+                    opt.textContent = `${item.tag}（${item.count} 題）${isTaken ? ' [已於其他格選取]' : ''}`;
+                    if (item.tag === currentVal) {
+                        opt.selected = true;
+                    }
+                    select.appendChild(opt);
+                });
+
+                select.addEventListener('change', (e) => {
+                    bankSlots[slotIdx] = String(e.target.value || '');
+                    renderBankDropdownGrid();
+                });
+
+                wrapper.appendChild(label);
+                wrapper.appendChild(select);
+                grid.appendChild(wrapper);
             }
 
             updateSelectedTagsSummary();
         }
 
-        function toggleTagSelection(tag, isChecked) {
-            if (isChecked) selectedTags.add(tag);
-            else selectedTags.delete(tag);
-            renderTagSelectionUI();
+        function getSelectedBankTags() {
+            const unique = [];
+            const seen = new Set();
+            bankSlots.forEach(t => {
+                const clean = String(t || '').trim();
+                if (clean && !seen.has(clean) && unique.length < MAX_BANK_SLOTS) {
+                    seen.add(clean);
+                    unique.push(clean);
+                }
+            });
+            return unique;
         }
 
         function updateSelectedTagsSummary() {
-            const tagsArr = Array.from(selectedTags);
+            const tagsArr = getSelectedBankTags();
             const totalQ = catalogList
-                .filter(c => selectedTags.has(c.tag))
+                .filter(c => tagsArr.includes(c.tag))
                 .reduce((sum, c) => sum + (Number(c.count) || 0), 0);
             document.getElementById('selected-tags-summary').innerText =
-                `已選 ${tagsArr.length} 個標籤（共 ${totalQ} 題）`;
+                `已選 ${tagsArr.length} / ${MAX_BANK_SLOTS} 個題庫（共 ${totalQ} 題）`;
         }
 
         async function fetchMergedQuestionsByTags(tagsArr) {
@@ -600,9 +617,12 @@
         }
 
         async function startSelectedGame() {
-            const tagsArr = Array.from(selectedTags);
-            if (tagsArr.length === 0) {
-                return alert('請至少勾選 1 個題庫標籤！');
+            const tagsArr = getSelectedBankTags();
+            if (tagsArr.length < 1) {
+                return alert('最少需要選擇 1 個題庫才能開始遊戲！');
+            }
+            if (tagsArr.length > MAX_BANK_SLOTS) {
+                return alert(`至多只能選擇 ${MAX_BANK_SLOTS} 個題庫！`);
             }
 
             questionCountTarget = parseInt(document.getElementById('select-question-count').value, 10);
@@ -615,7 +635,7 @@
             try {
                 const mergedPool = await fetchMergedQuestionsByTags(tagsArr);
                 if (mergedPool.length === 0) {
-                    throw new Error('所選標籤分頁中沒有可用題目');
+                    throw new Error('所選題庫分頁中沒有可用題目');
                 }
 
                 const shuffledPool = shuffleArray(mergedPool);
@@ -660,8 +680,8 @@
                 document.getElementById('view-game').classList.add('grid');
 
                 const tagTitle = tagsArr.join(' + ');
-                document.getElementById('game-active-category-badge').innerText = `標籤：${tagTitle}`;
-                document.getElementById('splash-category-tag').innerText = `標籤：${tagTitle}`;
+                document.getElementById('game-active-category-badge').innerText = `題庫：${tagTitle}`;
+                document.getElementById('splash-category-tag').innerText = `題庫：${tagTitle}`;
 
                 if (gameMode === 'team') {
                     document.getElementById('team-scoreboard').classList.remove('hidden');
