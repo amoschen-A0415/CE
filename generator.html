@@ -81,7 +81,7 @@
                 </button>
             </section>
 
-            <!-- 2. 主功能入口（驗證通過後一直顯示） -->
+            <!-- 2. 主功能入口 -->
             <section id="main-hub-section" class="hidden space-y-6">
                 <div class="bg-white/95 border-2 border-blue-200 rounded-3xl p-5 md:p-7 academy-card space-y-5">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-3">
@@ -96,9 +96,9 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <button onclick="openSubpage('ai')" class="academy-btn p-6 rounded-2xl bg-gradient-to-br from-blue-600 to-teal-600 text-white text-left space-y-2 border-2 border-blue-900 cursor-pointer">
-                            <div class="text-3xl">🤖</div>
-                            <div class="text-xl font-black">AI 新增題庫</div>
-                            <p class="text-xs md:text-sm text-blue-50 font-medium">設定標籤、主題、副主題與題數，分批生成並逐題編輯、匯出或寫入。</p>
+                            <div class="text-3xl">🧭</div>
+                            <div class="text-xl font-black">AI 題庫需求引導器</div>
+                            <p class="text-xs md:text-sm text-blue-50 font-medium">透過對象、AI 推薦副主題、題型與難度逐步引導，先確認需求再生成與編輯。</p>
                         </button>
 
                         <button onclick="openSubpage('import')" class="academy-btn p-6 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white text-left space-y-2 border-2 border-teal-900 cursor-pointer">
@@ -115,7 +115,7 @@
                     </div>
                 </div>
 
-                <!-- 寫入進度條面板（只顯示進度條與完成百分比） -->
+                <!-- 寫入進度條面板 -->
                 <div id="write-status-panel" class="hidden bg-white/95 border-2 border-blue-300 rounded-3xl p-5 academy-card space-y-2.5">
                     <div class="flex items-center justify-between text-base font-black text-blue-950">
                         <span id="write-progress-label">正在寫入百科資料庫...</span>
@@ -126,95 +126,218 @@
                     </div>
                 </div>
 
-                <!-- 3-1. 子頁面：AI 新增題庫 -->
-                <div id="subpage-ai" class="hidden bg-white/95 border-2 border-blue-200 rounded-3xl p-5 md:p-7 academy-card space-y-5">
+                <!-- 3-1. 子頁面：AI 題庫需求引導器 -->
+                <div id="subpage-ai" class="hidden bg-white/95 border-2 border-blue-200 rounded-3xl p-5 md:p-7 academy-card space-y-6">
                     <div class="border-b-2 border-slate-200 pb-3">
-                        <h3 class="text-2xl font-black text-blue-900">🤖 AI 新增題庫</h3>
-                        <p class="text-xs md:text-sm font-bold text-slate-500">填寫唯一題庫標籤與出題主題，勾選副主題與題數後生成題目</p>
+                        <h3 class="text-2xl font-black text-blue-900">🧭 AI 題庫需求引導器</h3>
+                        <p class="text-xs md:text-sm font-bold text-slate-500">不用自己寫複雜指令，依序選擇主題、適用對象、AI 推薦副主題、題型與難度，先整理並確認需求再出題</p>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- 步驟 1：基本資料與適用對象 -->
+                    <div class="space-y-4 bg-slate-50/90 border-2 border-slate-200 rounded-2xl p-4 md:p-5">
+                        <div class="font-black text-blue-900 text-base">第一步：設定題庫基本資料與適用對象</div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="space-y-1.5">
+                                <label for="ai-tag-input" class="block font-black text-slate-800 text-sm">題庫標籤（唯一）*</label>
+                                <input type="text" id="ai-tag-input" placeholder="例如：安得烈公益教育_2026、國小自然_2026..."
+                                    class="w-full bg-white border-2 border-slate-300 rounded-2xl px-4 py-3 text-slate-900 font-bold text-base focus:border-blue-600 outline-none">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label for="ai-topic-input" class="block font-black text-slate-800 text-sm">題庫主題（整體方向）*</label>
+                                <input type="text" id="ai-topic-input" placeholder="例如：國小三至六年級生活常識與社會素養題庫..."
+                                    class="w-full bg-white border-2 border-slate-300 rounded-2xl px-4 py-3 text-slate-900 font-bold text-base focus:border-blue-600 outline-none">
+                            </div>
+                        </div>
+
+                        <div class="space-y-2 pt-1">
+                            <span class="block font-black text-slate-800 text-sm">適用對象（可複選，協助 AI 掌握用詞與深度）</span>
+                            <div id="ai-audiences-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-bold text-xs md:text-sm text-slate-800">
+                                    <input type="checkbox" value="幼兒園" class="w-4 h-4 accent-blue-600"> 幼兒園
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-bold text-xs md:text-sm text-slate-800">
+                                    <input type="checkbox" value="國小一～二年級" class="w-4 h-4 accent-blue-600"> 國小一～二年級
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-bold text-xs md:text-sm text-slate-800">
+                                    <input type="checkbox" value="國小三～四年級" checked class="w-4 h-4 accent-blue-600"> 國小三～四年級
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-bold text-xs md:text-sm text-slate-800">
+                                    <input type="checkbox" value="國小五～六年級" checked class="w-4 h-4 accent-blue-600"> 國小五～六年級
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-bold text-xs md:text-sm text-slate-800">
+                                    <input type="checkbox" value="國中" class="w-4 h-4 accent-blue-600"> 國中
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-bold text-xs md:text-sm text-slate-800">
+                                    <input type="checkbox" value="高中" class="w-4 h-4 accent-blue-600"> 高中
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-bold text-xs md:text-sm text-slate-800">
+                                    <input type="checkbox" value="大專院校" class="w-4 h-4 accent-blue-600"> 大專院校
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-bold text-xs md:text-sm text-slate-800">
+                                    <input type="checkbox" value="一般成人" class="w-4 h-4 accent-blue-600"> 一般成人
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-bold text-xs md:text-sm text-slate-800">
+                                    <input type="checkbox" value="長者" class="w-4 h-4 accent-blue-600"> 長者
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 步驟 2：副主題（10 大明確領域 + Gemini API 動態推薦 + 自行增減） -->
+                    <div class="space-y-3 bg-blue-50/50 border-2 border-blue-200 rounded-2xl p-4 md:p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="font-black text-blue-950 text-base">第二步：副主題（內容範圍，可複選、AI 推薦或自行增減）</span>
+                                <span id="ai-subtopic-selected-count" class="ml-2 text-xs font-black bg-blue-100 text-blue-900 px-2.5 py-0.5 rounded-full">已選 0 項</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" id="btn-recommend-subtopics" onclick="recommendSubtopicsFromGemini()"
+                                    class="px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-black bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">
+                                    ✨ AI 推薦副主題
+                                </button>
+                                <button type="button" onclick="setAllSubtopicsChecked(true)"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-black bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 cursor-pointer">
+                                    全部選取
+                                </button>
+                                <button type="button" onclick="setAllSubtopicsChecked(false)"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-black bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 cursor-pointer">
+                                    清除選取
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="ai-subtopics-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5"></div>
+
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                            <input type="text" id="custom-subtopic-input" placeholder="自行新增副主題（例如：食物銀行、惜食教育、太空與天文）..."
+                                onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomSubtopic();}"
+                                class="flex-1 min-w-[220px] bg-white border-2 border-slate-300 rounded-xl px-3.5 py-2 text-sm font-bold text-slate-900 focus:border-blue-600 outline-none">
+                            <button type="button" onclick="addCustomSubtopic()"
+                                class="px-4 py-2 rounded-xl text-xs md:text-sm font-black bg-teal-600 hover:bg-teal-700 text-white cursor-pointer">
+                                ➕ 新增副主題
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 步驟 3：題目類型、難易程度、題數與 API Key -->
+                    <div class="space-y-4 bg-slate-50/90 border-2 border-slate-200 rounded-2xl p-4 md:p-5">
+                        <div class="font-black text-blue-900 text-base">第三步：選擇題目類型、難易程度與生成數量</div>
+
+                        <div class="space-y-2">
+                            <span class="block font-black text-slate-800 text-sm">題目類型／思考方向（可複選）</span>
+                            <div id="ai-question-types-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-bold text-xs md:text-sm text-slate-800">
+                                    <input type="checkbox" value="基礎知識" checked class="w-4 h-4 accent-teal-600"> 基礎知識
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-bold text-xs md:text-sm text-slate-800">
+                                    <input type="checkbox" value="理解判斷" checked class="w-4 h-4 accent-teal-600"> 理解判斷
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-bold text-xs md:text-sm text-slate-800">
+                                    <input type="checkbox" value="生活應用" checked class="w-4 h-4 accent-teal-600"> 生活應用
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-bold text-xs md:text-sm text-slate-800">
+                                    <input type="checkbox" value="邏輯推理" class="w-4 h-4 accent-teal-600"> 邏輯推理
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-bold text-xs md:text-sm text-slate-800">
+                                    <input type="checkbox" value="情境分析" class="w-4 h-4 accent-teal-600"> 情境分析
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-bold text-xs md:text-sm text-slate-800">
+                                    <input type="checkbox" value="閱讀理解" class="w-4 h-4 accent-teal-600"> 閱讀理解
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-bold text-xs md:text-sm text-slate-800">
+                                    <input type="checkbox" value="創意思考" class="w-4 h-4 accent-teal-600"> 創意思考
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-bold text-xs md:text-sm text-slate-800">
+                                    <input type="checkbox" value="問題解決" class="w-4 h-4 accent-teal-600"> 問題解決
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="space-y-2">
+                                <span class="block font-black text-slate-800 text-sm">難易程度</span>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                    <label class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-black text-xs md:text-sm text-slate-800">
+                                        <input type="radio" name="aiDifficulty" value="簡單" class="w-4 h-4 accent-blue-600"> 簡單
+                                    </label>
+                                    <label class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-black text-xs md:text-sm text-slate-800">
+                                        <input type="radio" name="aiDifficulty" value="普通" class="w-4 h-4 accent-blue-600"> 普通
+                                    </label>
+                                    <label class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-black text-xs md:text-sm text-slate-800">
+                                        <input type="radio" name="aiDifficulty" value="困難" class="w-4 h-4 accent-blue-600"> 困難
+                                    </label>
+                                    <label class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer font-black text-xs md:text-sm text-slate-800">
+                                        <input type="radio" name="aiDifficulty" value="混合難度" checked class="w-4 h-4 accent-blue-600"> 混合難度
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <span class="block font-black text-slate-800 text-sm">生成題數</span>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <label class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-blue-50/70 border-2 border-blue-200 cursor-pointer font-black text-sm text-blue-950">
+                                        <input type="radio" name="aiQuestionCount" value="50" checked class="w-4 h-4 accent-blue-600"> 50 題
+                                    </label>
+                                    <label class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-blue-50/70 border-2 border-blue-200 cursor-pointer font-black text-sm text-blue-950">
+                                        <input type="radio" name="aiQuestionCount" value="100" class="w-4 h-4 accent-blue-600"> 100 題
+                                    </label>
+                                    <label class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-blue-50/70 border-2 border-blue-200 cursor-pointer font-black text-sm text-blue-950">
+                                        <input type="radio" name="aiQuestionCount" value="200" class="w-4 h-4 accent-blue-600"> 200 題
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+                            <label class="flex items-center gap-2.5 cursor-pointer font-black text-slate-800 text-sm">
+                                <input type="checkbox" id="use-custom-api-key" class="w-5 h-5 accent-teal-600">
+                                <span>額度用完時改用／指定新的 Gemini API 金鑰（選填）</span>
+                            </label>
+                            <div id="custom-api-key-wrap" class="hidden flex-wrap items-center gap-3 pt-1">
+                                <input type="password" id="custom-api-key-input" placeholder="請貼上新的 Gemini API Key（AIza...）"
+                                    class="flex-1 min-w-[220px] bg-slate-50 border-2 border-slate-300 rounded-xl px-3.5 py-2 text-sm font-bold text-slate-900 focus:border-teal-600 outline-none">
+                                <label class="flex items-center gap-1.5 text-xs md:text-sm font-black text-slate-700 cursor-pointer">
+                                    <input type="checkbox" id="force-custom-api-key" class="w-4 h-4 accent-teal-600">
+                                    <span>直接改用此金鑰</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 第四步：整理生成需求與補充修正 -->
+                    <div class="space-y-4 bg-amber-50/60 border-2 border-amber-300 rounded-2xl p-4 md:p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-black text-amber-950 text-base">第四步：整理並確認題庫需求（先確認需求，再生成題目）</span>
+                            <button type="button" onclick="buildRequirementSummary()"
+                                class="px-4 py-2 rounded-xl text-xs md:text-sm font-black bg-amber-500 hover:bg-amber-600 text-white cursor-pointer">
+                                📝 整理生成需求
+                            </button>
+                        </div>
+
                         <div class="space-y-1.5">
-                            <label for="ai-tag-input" class="block font-black text-slate-800 text-sm md:text-base">題庫標籤（唯一）*</label>
-                            <input type="text" id="ai-tag-input" placeholder="例如：安得烈公益_2026、五年級自然..."
-                                class="w-full bg-slate-50 border-2 border-slate-300 rounded-2xl px-4 py-3 text-slate-900 font-bold text-base focus:border-blue-600 outline-none">
+                            <label for="ai-custom-requirement-input" class="block font-black text-slate-800 text-sm">
+                                還想補充其他要求嗎？（用自然語言告訴 AI 即可，例如：希望多一些惜食、食物銀行、資源分享的題目）
+                            </label>
+                            <div class="flex flex-wrap gap-2">
+                                <input type="text" id="ai-custom-requirement-input"
+                                    placeholder="例如：希望增加惜食、食物銀行及資源分享相關的生活情境題..."
+                                    class="flex-1 min-w-[240px] bg-white border-2 border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-amber-600 outline-none">
+                                <button type="button" onclick="updateRequirementSummary()"
+                                    class="px-4 py-2.5 rounded-xl text-xs md:text-sm font-black bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">
+                                    🔄 更新生成需求
+                                </button>
+                            </div>
                         </div>
-                        <div class="space-y-1.5">
-                            <label for="ai-topic-input" class="block font-black text-slate-800 text-sm md:text-base">主題 *</label>
-                            <input type="text" id="ai-topic-input" placeholder="例如：安得烈慈善協會、國小3~6年級..."
-                                class="w-full bg-slate-50 border-2 border-slate-300 rounded-2xl px-4 py-3 text-slate-900 font-bold text-base focus:border-blue-600 outline-none">
-                        </div>
-                    </div>
 
-                    <div class="space-y-2">
-                        <span class="block font-black text-slate-800 text-sm md:text-base">副主題（10 個領域勾選）</span>
-                        <div id="ai-subtopics-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
-                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                                <input type="checkbox" value="新聞" class="w-4 h-4 accent-blue-600"> 新聞
-                            </label>
-                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                                <input type="checkbox" value="活動" class="w-4 h-4 accent-blue-600"> 活動
-                            </label>
-                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                                <input type="checkbox" value="歷史" class="w-4 h-4 accent-blue-600"> 歷史
-                            </label>
-                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                                <input type="checkbox" value="科學" class="w-4 h-4 accent-blue-600"> 科學
-                            </label>
-                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                                <input type="checkbox" value="生活常識" class="w-4 h-4 accent-blue-600"> 生活常識
-                            </label>
-                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                                <input type="checkbox" value="公益關懷" class="w-4 h-4 accent-blue-600"> 公益關懷
-                            </label>
-                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                                <input type="checkbox" value="文化藝術" class="w-4 h-4 accent-blue-600"> 文化藝術
-                            </label>
-                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                                <input type="checkbox" value="自然生態" class="w-4 h-4 accent-blue-600"> 自然生態
-                            </label>
-                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                                <input type="checkbox" value="語文素養" class="w-4 h-4 accent-blue-600"> 語文素養
-                            </label>
-                            <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border-2 border-slate-200 hover:border-blue-300 cursor-pointer font-bold text-sm text-slate-800">
-                                <input type="checkbox" value="國際視野" class="w-4 h-4 accent-blue-600"> 國際視野
-                            </label>
+                        <div id="ai-requirement-summary-box" class="bg-white border-2 border-amber-200 rounded-2xl p-4 space-y-2">
+                            <div class="text-xs font-black text-amber-800">AI 已整理的題庫需求預覽</div>
+                            <pre id="ai-requirement-summary-text" class="whitespace-pre-wrap font-sans text-sm font-bold text-slate-800 leading-relaxed">尚未整理需求，請先填寫主題與選項後點擊「整理生成需求」或直接按下方「確認需求並開始生成」。</pre>
                         </div>
-                    </div>
 
-                    <div class="space-y-2">
-                        <span class="block font-black text-slate-800 text-sm md:text-base">題數選擇</span>
-                        <div class="grid grid-cols-3 gap-3">
-                            <label class="flex items-center justify-center gap-2 p-3 rounded-2xl bg-blue-50/70 border-2 border-blue-200 cursor-pointer font-black text-blue-950">
-                                <input type="radio" name="aiQuestionCount" value="50" checked class="w-4 h-4 accent-blue-600"> 50 題
-                            </label>
-                            <label class="flex items-center justify-center gap-2 p-3 rounded-2xl bg-blue-50/70 border-2 border-blue-200 cursor-pointer font-black text-blue-950">
-                                <input type="radio" name="aiQuestionCount" value="100" class="w-4 h-4 accent-blue-600"> 100 題
-                            </label>
-                            <label class="flex items-center justify-center gap-2 p-3 rounded-2xl bg-blue-50/70 border-2 border-blue-200 cursor-pointer font-black text-blue-950">
-                                <input type="radio" name="aiQuestionCount" value="200" class="w-4 h-4 accent-blue-600"> 200 題
-                            </label>
-                        </div>
+                        <button id="btn-generate-ai" onclick="startBatchAiGeneration()" class="academy-btn w-full py-4 text-xl font-black text-white bg-gradient-to-r from-blue-600 via-teal-600 to-emerald-600 rounded-2xl border-2 border-blue-900 cursor-pointer">
+                            ✨ 確認需求並開始生成
+                        </button>
                     </div>
-
-                    <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 space-y-3">
-                        <label class="flex items-center gap-2.5 cursor-pointer font-black text-slate-800 text-sm md:text-base">
-                            <input type="checkbox" id="use-custom-api-key" class="w-5 h-5 accent-teal-600">
-                            <span>額度用完時改用／指定新的 Gemini API 金鑰（選填）</span>
-                        </label>
-                        <div id="custom-api-key-wrap" class="hidden flex-wrap items-center gap-3 pt-1">
-                            <input type="password" id="custom-api-key-input" placeholder="請貼上新的 Gemini API Key（AIza...）"
-                                class="flex-1 min-w-[220px] bg-white border-2 border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-teal-600 outline-none">
-                            <label class="flex items-center gap-1.5 text-xs md:text-sm font-black text-slate-700 cursor-pointer">
-                                <input type="checkbox" id="force-custom-api-key" class="w-4 h-4 accent-teal-600">
-                                <span>直接改用此金鑰</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <button id="btn-generate-ai" onclick="startBatchAiGeneration()" class="academy-btn w-full py-4 text-xl font-black text-white bg-gradient-to-r from-blue-600 via-teal-600 to-emerald-600 rounded-2xl border-2 border-blue-900 cursor-pointer">
-                        ✨ 生成
-                    </button>
 
                     <!-- 分批生成進度列 -->
                     <div id="ai-progress-box" class="hidden bg-blue-50 border-2 border-blue-200 rounded-2xl p-4 space-y-2">
@@ -327,7 +450,6 @@
                         </div>
                         <div id="delete-catalog-list" class="space-y-2"></div>
 
-                        <!-- 提取修正編輯區 -->
                         <div id="revise-editor-panel" class="hidden bg-slate-50 border-2 border-amber-400 rounded-2xl p-4 md:p-5 space-y-4">
                             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                                 <div>
@@ -396,6 +518,25 @@
         const REQUEST_TIMEOUT_MS = 20000;
         const MAX_BATCH_RETRIES = 3;
 
+        const DEFAULT_SUBTOPICS = [
+            '時事與新聞',
+            '社會活動與節慶',
+            '歷史與文化',
+            '科學與科技',
+            '生活與實用知識',
+            '公益與社會關懷',
+            '文化與藝術',
+            '自然與環境',
+            '語文與閱讀',
+            '國際與世界知識'
+        ];
+
+        let subtopicState = DEFAULT_SUBTOPICS.map((name, idx) => ({
+            name,
+            checked: idx === 2 || idx === 4 || idx === 7
+        }));
+        let confirmedRequirementSummary = '';
+
         let verificationCfg = {
             generate: { question: '安得烈的愛心碼是？', answer: '786' },
             delete: { question: '程式設計者為？', answer: '小白' }
@@ -432,6 +573,175 @@
                 customWrap.classList.remove('flex');
             }
         });
+
+        function renderSubtopicChips() {
+            const grid = document.getElementById('ai-subtopics-grid');
+            const countBadge = document.getElementById('ai-subtopic-selected-count');
+            const selectedCount = subtopicState.filter(s => s.checked).length;
+            if (countBadge) {
+                countBadge.innerText = `已選 ${selectedCount} 項`;
+            }
+
+            grid.innerHTML = subtopicState.map((item, idx) => `
+                <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl border-2 cursor-pointer font-bold text-xs md:text-sm transition ${
+                    item.checked
+                        ? 'bg-blue-50 border-blue-500 text-blue-950'
+                        : 'bg-white border-slate-200 hover:border-blue-300 text-slate-800'
+                }">
+                    <span class="flex items-center gap-2 truncate">
+                        <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleSubtopicChecked(${idx}, this.checked)" class="w-4 h-4 accent-blue-600 flex-shrink-0">
+                        <span class="truncate">${escapeHtml(item.name)}</span>
+                    </span>
+                    <button type="button" onclick="event.preventDefault(); event.stopPropagation(); removeSubtopicItem(${idx})" title="移除副主題"
+                        class="text-slate-400 hover:text-rose-600 text-xs px-1 cursor-pointer flex-shrink-0">✕</button>
+                </label>
+            `).join('');
+        }
+
+        function toggleSubtopicChecked(idx, checked) {
+            if (!subtopicState[idx]) return;
+            subtopicState[idx].checked = Boolean(checked);
+            renderSubtopicChips();
+        }
+
+        function removeSubtopicItem(idx) {
+            if (idx < 0 || idx >= subtopicState.length) return;
+            subtopicState.splice(idx, 1);
+            renderSubtopicChips();
+        }
+
+        function setAllSubtopicsChecked(checked) {
+            subtopicState = subtopicState.map(s => ({ ...s, checked: Boolean(checked) }));
+            renderSubtopicChips();
+        }
+
+        function addCustomSubtopic() {
+            const input = document.getElementById('custom-subtopic-input');
+            const name = input.value.trim();
+            if (!name) return;
+            const existing = subtopicState.find(s => s.name === name);
+            if (existing) {
+                existing.checked = true;
+            } else {
+                subtopicState.push({ name, checked: true });
+            }
+            input.value = '';
+            renderSubtopicChips();
+        }
+
+        function getSelectedAudiences() {
+            return Array.from(document.querySelectorAll('#ai-audiences-grid input[type="checkbox"]:checked')).map(el => el.value);
+        }
+
+        function getSelectedSubtopics() {
+            return subtopicState.filter(s => s.checked).map(s => s.name);
+        }
+
+        function getSelectedQuestionTypes() {
+            return Array.from(document.querySelectorAll('#ai-question-types-grid input[type="checkbox"]:checked')).map(el => el.value);
+        }
+
+        function getSelectedDifficulty() {
+            const checked = document.querySelector('input[name="aiDifficulty"]:checked');
+            return checked ? checked.value : '混合難度';
+        }
+
+        function getSelectedQuestionCount() {
+            const checked = document.querySelector('input[name="aiQuestionCount"]:checked');
+            return checked ? (parseInt(checked.value, 10) || 50) : 50;
+        }
+
+        function composeRequirementSummaryText() {
+            const tag = document.getElementById('ai-tag-input').value.trim() || '（未填寫標籤）';
+            const topic = document.getElementById('ai-topic-input').value.trim() || '（未填寫主題）';
+            const audiences = getSelectedAudiences();
+            const subtopics = getSelectedSubtopics();
+            const qTypes = getSelectedQuestionTypes();
+            const difficulty = getSelectedDifficulty();
+            const count = getSelectedQuestionCount();
+            const customReq = document.getElementById('ai-custom-requirement-input').value.trim();
+
+            const lines = [
+                `我將製作一套「${topic}」（標籤：${tag}），適用對象為「${audiences.length ? audiences.join('、') : '一般大眾'}」。`,
+                `• 副主題範圍：${subtopics.length ? subtopics.join('、') : '尚未勾選'}`,
+                `• 題目類型：${qTypes.length ? qTypes.join('、') : '基礎知識、理解判斷、生活應用'}`,
+                `• 難易程度：${difficulty}`,
+                `• 生成數量：${count} 題`
+            ];
+            if (customReq) {
+                lines.push(`• 補充要求：${customReq}`);
+            }
+            return lines.join('\n');
+        }
+
+        function buildRequirementSummary() {
+            const summary = composeRequirementSummaryText();
+            confirmedRequirementSummary = summary;
+            document.getElementById('ai-requirement-summary-text').innerText = summary;
+        }
+
+        function updateRequirementSummary() {
+            buildRequirementSummary();
+        }
+
+        async function recommendSubtopicsFromGemini() {
+            const topic = document.getElementById('ai-topic-input').value.trim();
+            if (!topic) {
+                alert('請先輸入「題庫主題」，再讓 AI 推薦副主題！');
+                return;
+            }
+
+            const tag = document.getElementById('ai-tag-input').value.trim();
+            const audiences = getSelectedAudiences();
+            const customRequirement = document.getElementById('ai-custom-requirement-input').value.trim();
+            const customApiKey = useCustomChk.checked ? customInput.value.trim() : '';
+            if (customApiKey) {
+                localStorage.setItem(FALLBACK_KEY_STORAGE, customApiKey);
+            }
+
+            const btn = document.getElementById('btn-recommend-subtopics');
+            const origText = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = '⏳ AI 推薦中...';
+
+            try {
+                const res = await apiPost({
+                    action: 'recommendSubtopics',
+                    topic,
+                    tag,
+                    audiences,
+                    customRequirement,
+                    customApiKey,
+                    forceCustomKey: Boolean(useCustomChk.checked && forceCustomChk.checked && customApiKey)
+                }, 25000);
+
+                const recommended = Array.isArray(res.subtopics) ? res.subtopics : [];
+                if (!recommended.length) {
+                    throw new Error('未取得推薦副主題');
+                }
+
+                const existingMap = new Map(subtopicState.map(s => [s.name, s.checked]));
+                const merged = recommended.map(name => ({
+                    name,
+                    checked: existingMap.has(name) ? existingMap.get(name) : true
+                }));
+
+                subtopicState.forEach(s => {
+                    if (!merged.some(m => m.name === s.name)) {
+                        merged.push(s);
+                    }
+                });
+
+                subtopicState = merged;
+                renderSubtopicChips();
+                buildRequirementSummary();
+            } catch (err) {
+                alert('AI 推薦副主題失敗：' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = origText;
+            }
+        }
 
         function getGasUrl() {
             const saved = (localStorage.getItem(STORAGE_KEY_GAS_URL) || '').trim();
@@ -566,6 +876,7 @@
         }
 
         async function initGeneratorEntry() {
+            renderSubtopicChips();
             try {
                 const data = await apiGet({ action: 'bootstrap' });
                 if (data.verification) {
@@ -595,6 +906,7 @@
             activeReviseTag = '';
             activeRenameOldTag = '';
             activeSubpage = null;
+            confirmedRequirementSummary = '';
 
             closeRenameBankModal();
             document.getElementById('subpage-ai').classList.add('hidden');
@@ -603,7 +915,15 @@
 
             document.getElementById('ai-tag-input').value = '';
             document.getElementById('ai-topic-input').value = '';
-            document.querySelectorAll('#ai-subtopics-grid input[type="checkbox"]').forEach(c => { c.checked = false; });
+            document.getElementById('ai-custom-requirement-input').value = '';
+            document.getElementById('custom-subtopic-input').value = '';
+            subtopicState = DEFAULT_SUBTOPICS.map((name, idx) => ({
+                name,
+                checked: idx === 2 || idx === 4 || idx === 7
+            }));
+            renderSubtopicChips();
+            document.getElementById('ai-requirement-summary-text').innerText =
+                '尚未整理需求，請先填寫主題與選項後點擊「整理生成需求」或直接按下方「確認需求並開始生成」。';
             document.getElementById('ai-result-panel').classList.add('hidden');
             document.getElementById('ai-progress-box').classList.add('hidden');
             document.getElementById('ai-editable-list').innerHTML = '';
@@ -749,12 +1069,21 @@
                 return;
             }
             if (!topic) {
-                alert('請填寫「主題」，不可空白！');
+                alert('請填寫「題庫主題」，不可空白！');
                 return;
             }
 
-            const subtopics = Array.from(document.querySelectorAll('#ai-subtopics-grid input[type="checkbox"]:checked')).map(el => el.value);
-            const totalTarget = parseInt(document.querySelector('input[name="aiQuestionCount"]:checked').value, 10) || 50;
+            const audiences = getSelectedAudiences();
+            const subtopics = getSelectedSubtopics();
+            const questionTypes = getSelectedQuestionTypes();
+            const difficulty = getSelectedDifficulty();
+            const customRequirement = document.getElementById('ai-custom-requirement-input').value.trim();
+            const totalTarget = getSelectedQuestionCount();
+
+            if (!confirmedRequirementSummary) {
+                buildRequirementSummary();
+            }
+
             const customApiKey = useCustomChk.checked ? customInput.value.trim() : '';
             if (customApiKey) {
                 localStorage.setItem(FALLBACK_KEY_STORAGE, customApiKey);
@@ -787,8 +1116,14 @@
 
                     const data = await apiPost({
                         action: 'generateQuestions',
-                        topic: `${topic}（標籤：${tag}）`,
+                        tag,
+                        topic,
+                        audiences,
                         subtopics,
+                        questionTypes,
+                        difficulty,
+                        customRequirement,
+                        requirementSummary: confirmedRequirementSummary,
                         count: askCount,
                         customApiKey,
                         forceCustomKey: Boolean(useCustomChk.checked && forceCustomChk.checked && customApiKey)
@@ -826,7 +1161,7 @@
                 alert('生成失敗：' + err.message);
             } finally {
                 genBtn.disabled = false;
-                genBtn.innerText = '✨ 生成';
+                genBtn.innerText = '✨ 確認需求並開始生成';
             }
         }
 
