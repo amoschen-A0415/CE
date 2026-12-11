@@ -425,7 +425,7 @@
                 <div id="subpage-delete" class="hidden bg-white/95 border-2 border-rose-200 rounded-3xl p-5 md:p-7 academy-card space-y-5">
                     <div class="border-b-2 border-slate-200 pb-3">
                         <h3 class="text-2xl font-black text-rose-900">🗑️ 刪除/修正原有題庫</h3>
-                        <p class="text-xs md:text-sm font-bold text-slate-500">通過驗證後，可在各別題庫列設定標籤（含預設標籤與自訂標籤，自動寫入資料庫）、重新命名、勾選刪除或「提取修正」</p>
+                        <p class="text-xs md:text-sm font-bold text-slate-500">通過驗證後，可在各別題庫列設定標籤（寫入後全部題庫皆可點選該標籤選項），或重新命名、勾選刪除與「提取修正」</p>
                     </div>
 
                     <div id="delete-auth-box" class="bg-rose-50/70 border-2 border-rose-200 rounded-2xl p-5 space-y-3 max-w-xl">
@@ -443,7 +443,7 @@
 
                     <div id="delete-list-box" class="hidden space-y-5">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-black text-slate-800 text-base">原有題庫清單（點選各列標籤即可立即寫入資料庫）：</span>
+                            <span class="font-black text-slate-800 text-base">原有題庫清單（寫入標籤後，所有題庫皆會出現該標籤選項）：</span>
                             <button onclick="confirmDeleteSelectedBanks()" class="academy-btn px-5 py-2.5 rounded-xl text-sm font-black bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">
                                 🗑️ 刪除勾選題庫
                             </button>
@@ -553,6 +553,7 @@
         let entryVerified = false;
         let deleteVerified = false;
         let catalogList = [];
+        let availableLabelOptions = [...PRESET_BANK_LABELS];
 
         let aiEditableQuestions = [];
         let importEditableQuestions = [];
@@ -603,8 +604,32 @@
             };
         }
 
+        function rebuildAvailableLabelOptions() {
+            const seen = new Set();
+            const merged = [];
+
+            const addOption = (lbl) => {
+                const clean = String(lbl || '').trim();
+                if (clean && !seen.has(clean)) {
+                    seen.add(clean);
+                    merged.push(clean);
+                }
+            };
+
+            PRESET_BANK_LABELS.forEach(addOption);
+            availableLabelOptions.forEach(addOption);
+            catalogList.forEach(item => {
+                if (Array.isArray(item.labels)) {
+                    item.labels.forEach(addOption);
+                }
+            });
+
+            availableLabelOptions = merged;
+        }
+
         function setCatalogList(list) {
             catalogList = Array.isArray(list) ? list.map(normalizeCatalogItem) : [];
+            rebuildAvailableLabelOptions();
         }
 
         function renderSubtopicChips() {
@@ -941,6 +966,7 @@
             activeRenameOldTag = '';
             activeSubpage = null;
             confirmedRequirementSummary = '';
+            availableLabelOptions = [...PRESET_BANK_LABELS];
 
             closeRenameBankModal();
             document.getElementById('subpage-ai').classList.add('hidden');
@@ -1056,7 +1082,10 @@
                 document.getElementById('delete-verify-input').value = '';
                 document.getElementById('delete-auth-box').classList.toggle('hidden', deleteVerified);
                 document.getElementById('delete-list-box').classList.toggle('hidden', !deleteVerified);
-                if (deleteVerified) renderDeleteCatalogList();
+                if (deleteVerified) {
+                    rebuildAvailableLabelOptions();
+                    renderDeleteCatalogList();
+                }
             }
         }
 
@@ -1531,6 +1560,7 @@
                     return;
                 }
                 deleteVerified = true;
+                rebuildAvailableLabelOptions();
                 document.getElementById('delete-auth-box').classList.add('hidden');
                 document.getElementById('delete-list-box').classList.remove('hidden');
                 renderDeleteCatalogList();
@@ -1538,6 +1568,7 @@
                 const localAns = String(verificationCfg.delete.answer || '').trim();
                 if (localAns && rawAns.toLowerCase() === localAns.toLowerCase()) {
                     deleteVerified = true;
+                    rebuildAvailableLabelOptions();
                     document.getElementById('delete-auth-box').classList.add('hidden');
                     document.getElementById('delete-list-box').classList.remove('hidden');
                     renderDeleteCatalogList();
@@ -1651,16 +1682,22 @@
             if (target) {
                 target.labels = Array.isArray(res.labels) ? res.labels : cleanLabels;
             }
+            rebuildAvailableLabelOptions();
             renderDeleteCatalogList();
         }
 
-        async function togglePresetLabelOnBank(tag, labelName, shouldAdd, triggerEl = null) {
+        async function toggleLabelOptionOnBank(tag, labelName, shouldAdd, triggerEl = null) {
             if (!deleteVerified || !tag || !labelName) return;
+            const cleanLabel = String(labelName).trim();
+            if (!availableLabelOptions.includes(cleanLabel)) {
+                availableLabelOptions.push(cleanLabel);
+            }
+
             const entry = catalogList.find(c => c.tag === tag);
             const current = entry && Array.isArray(entry.labels) ? [...entry.labels] : [];
             const next = shouldAdd
-                ? (current.includes(labelName) ? current : [...current, labelName])
-                : current.filter(x => x !== labelName);
+                ? (current.includes(cleanLabel) ? current : [...current, cleanLabel])
+                : current.filter(x => x !== cleanLabel);
 
             if (triggerEl) triggerEl.disabled = true;
             try {
@@ -1681,18 +1718,18 @@
                 return;
             }
 
+            if (!availableLabelOptions.includes(customLabel)) {
+                availableLabelOptions.push(customLabel);
+            }
+
             const entry = catalogList.find(c => c.tag === tag);
             const current = entry && Array.isArray(entry.labels) ? [...entry.labels] : [];
-            if (current.includes(customLabel)) {
-                alert(`標籤「${customLabel}」已存在於此題庫中。`);
-                inputEl.value = '';
-                return;
-            }
+            const next = current.includes(customLabel) ? current : [...current, customLabel];
 
             if (triggerBtn) triggerBtn.disabled = true;
             inputEl.disabled = true;
             try {
-                await saveBankLabelsToDatabase(tag, [...current, customLabel]);
+                await saveBankLabelsToDatabase(tag, next);
                 inputEl.value = '';
             } catch (err) {
                 alert('寫入自訂標籤失敗：' + err.message);
@@ -1710,6 +1747,8 @@
                 container.innerHTML = '<div class="text-slate-500 font-bold py-4 text-center bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">目前沒有可管理的題庫。</div>';
                 return;
             }
+
+            rebuildAvailableLabelOptions();
 
             catalogList.forEach(item => {
                 const tagValue = String(item.tag || '').trim();
@@ -1767,46 +1806,41 @@
                 topLine.appendChild(leftLabel);
                 topLine.appendChild(actionGroup);
 
-                // 各別題庫列後方/下方：預設 6 個標籤 + 自訂標籤（即時寫入資料庫）
+                // 各別題庫列後方：顯示所有可用標籤選項（寫入後所有題庫皆可選）+ 自訂標籤寫入
                 const labelBar = document.createElement('div');
                 labelBar.className = 'flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/80';
 
                 const barCaption = document.createElement('span');
                 barCaption.className = 'text-xs font-black text-slate-600 mr-1';
-                barCaption.innerText = '標籤：';
+                barCaption.innerText = '標籤選項：';
                 labelBar.appendChild(barCaption);
 
-                PRESET_BANK_LABELS.forEach(preset => {
-                    const active = assignedLabels.includes(preset);
+                availableLabelOptions.forEach(optLabel => {
+                    const active = assignedLabels.includes(optLabel);
+                    const isCustomOpt = !PRESET_BANK_LABELS.includes(optLabel);
                     const chipBtn = document.createElement('button');
                     chipBtn.type = 'button';
-                    chipBtn.className = active
-                        ? 'px-2.5 py-1 rounded-full text-xs font-black bg-teal-600 text-white border border-teal-800 cursor-pointer'
-                        : 'px-2.5 py-1 rounded-full text-xs font-black bg-white hover:bg-teal-50 text-slate-700 border border-slate-300 cursor-pointer';
-                    chipBtn.innerText = active ? `✓ ${preset}` : `+ ${preset}`;
-                    chipBtn.addEventListener('click', () => togglePresetLabelOnBank(tagValue, preset, !active, chipBtn));
+                    if (active) {
+                        chipBtn.className = isCustomOpt
+                            ? 'px-2.5 py-1 rounded-full text-xs font-black bg-amber-500 text-white border border-amber-700 cursor-pointer'
+                            : 'px-2.5 py-1 rounded-full text-xs font-black bg-teal-600 text-white border border-teal-800 cursor-pointer';
+                        chipBtn.innerText = `✓ ${optLabel}`;
+                    } else {
+                        chipBtn.className = isCustomOpt
+                            ? 'px-2.5 py-1 rounded-full text-xs font-black bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 cursor-pointer'
+                            : 'px-2.5 py-1 rounded-full text-xs font-black bg-white hover:bg-teal-50 text-slate-700 border border-slate-300 cursor-pointer';
+                        chipBtn.innerText = `+ ${optLabel}`;
+                    }
+                    chipBtn.addEventListener('click', () => toggleLabelOptionOnBank(tagValue, optLabel, !active, chipBtn));
                     labelBar.appendChild(chipBtn);
                 });
-
-                // 顯示非預設的自訂標籤（點選可移除並同步寫入資料庫）
-                assignedLabels
-                    .filter(lbl => !PRESET_BANK_LABELS.includes(lbl))
-                    .forEach(customLbl => {
-                        const customChip = document.createElement('button');
-                        customChip.type = 'button';
-                        customChip.title = '點選移除此自訂標籤';
-                        customChip.className = 'px-2.5 py-1 rounded-full text-xs font-black bg-amber-500 hover:bg-rose-600 text-white border border-amber-700 cursor-pointer';
-                        customChip.innerText = `${customLbl} ✕`;
-                        customChip.addEventListener('click', () => togglePresetLabelOnBank(tagValue, customLbl, false, customChip));
-                        labelBar.appendChild(customChip);
-                    });
 
                 const customWrapDiv = document.createElement('div');
                 customWrapDiv.className = 'inline-flex items-center gap-1 ml-1';
 
                 const customInputEl = document.createElement('input');
                 customInputEl.type = 'text';
-                customInputEl.placeholder = '自訂標籤...';
+                customInputEl.placeholder = '新標籤名稱...';
                 customInputEl.className = 'w-28 sm:w-32 bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-900 focus:border-teal-600 outline-none';
 
                 const addCustomBtn = document.createElement('button');
