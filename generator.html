@@ -336,7 +336,7 @@
                         </div>
                         <div id="delete-catalog-list" class="space-y-2"></div>
 
-                        <!-- 提取修正編輯區（如同匯入時可修改的樣子） -->
+                        <!-- 提取修正編輯區 -->
                         <div id="revise-editor-panel" class="hidden bg-slate-50 border-2 border-amber-400 rounded-2xl p-4 md:p-5 space-y-4">
                             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                                 <div>
@@ -487,7 +487,6 @@
             return data;
         }
 
-        // === 寫入進度（百分比）與逾時引導 ===
         function showWriteProgress(labelText, pct) {
             const clamped = Math.max(0, Math.min(100, Math.round(pct)));
             document.getElementById('write-status-panel').classList.remove('hidden');
@@ -509,7 +508,6 @@
             document.getElementById('write-timeout-guide').classList.add('hidden');
         }
 
-        // 分批寫入題庫（每批 25 題，即時回報完成百分比，單批逾時立即中止並給出指示）
         async function writeQuestionsInBatches(tag, questions, overwrite) {
             const total = questions.length;
             const totalBatches = Math.ceil(total / WRITE_BATCH_SIZE);
@@ -569,7 +567,6 @@
             if (el) el.innerText = String(catalogList.length);
         }
 
-        // 清空所有暫存資料並回到主功能入口
         function clearAllTemporaryStates() {
             aiEditableQuestions = [];
             importEditableQuestions = [];
@@ -712,7 +709,6 @@
             return Boolean(question && optionA && optionB && optionC && optionD && validAns);
         }
 
-        // === AI 新增題庫 ===
         async function startBatchAiGeneration() {
             const tag = document.getElementById('ai-tag-input').value.trim();
             const topic = document.getElementById('ai-topic-input').value.trim();
@@ -973,7 +969,6 @@
             }
         }
 
-        // === 匯入新增題庫 ===
         function parseCsvText(text) {
             const clean = String(text || '').replace(/^\uFEFF/, '');
             const rows = [];
@@ -1134,7 +1129,6 @@
             }
         }
 
-        // === 刪除/修正原有題庫 ===
         async function submitDeleteVerification() {
             const rawAns = document.getElementById('delete-verify-input').value.trim();
             if (!rawAns) {
@@ -1166,51 +1160,119 @@
 
         function renderDeleteCatalogList() {
             const container = document.getElementById('delete-catalog-list');
+            container.innerHTML = '';
+
             if (!catalogList.length) {
                 container.innerHTML = '<div class="text-slate-500 font-bold py-4 text-center bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">目前沒有可管理的題庫。</div>';
                 return;
             }
-            container.innerHTML = catalogList.map(item => `
-                <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 hover:border-rose-300">
-                    <label class="flex items-center gap-2.5 truncate cursor-pointer flex-grow">
-                        <input type="checkbox" class="delete-bank-chk w-4 h-4 accent-rose-600 cursor-pointer" value="${escapeHtml(item.tag)}">
-                        <span class="font-black text-slate-900 text-base truncate">${escapeHtml(item.tag)}</span>
-                        <span class="text-xs font-black bg-rose-50 text-rose-800 border border-rose-200 px-2.5 py-0.5 rounded-full">${item.count} 題</span>
-                        <span class="text-xs font-bold text-slate-500 hidden sm:inline">${escapeHtml(item.updatedAt || '')}</span>
-                    </label>
-                    <button onclick="extractBankForRevision('${escapeHtml(item.tag)}')" class="px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-black bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 cursor-pointer flex-shrink-0">
-                        ✏️ 提取修正
-                    </button>
-                </div>
-            `).join('');
+
+            catalogList.forEach(item => {
+                const tagValue = String(item.tag || '').trim();
+                const row = document.createElement('div');
+                row.className = 'flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 hover:border-rose-300';
+
+                const leftLabel = document.createElement('label');
+                leftLabel.className = 'flex items-center gap-2.5 truncate cursor-pointer flex-grow';
+
+                const chk = document.createElement('input');
+                chk.type = 'checkbox';
+                chk.className = 'delete-bank-chk w-4 h-4 accent-rose-600 cursor-pointer';
+                chk.value = tagValue;
+
+                const titleSpan = document.createElement('span');
+                titleSpan.className = 'font-black text-slate-900 text-base truncate';
+                titleSpan.innerText = tagValue;
+
+                const countSpan = document.createElement('span');
+                countSpan.className = 'text-xs font-black bg-rose-50 text-rose-800 border border-rose-200 px-2.5 py-0.5 rounded-full';
+                countSpan.innerText = `${item.count ?? 0} 題`;
+
+                const dateSpan = document.createElement('span');
+                dateSpan.className = 'text-xs font-bold text-slate-500 hidden sm:inline';
+                dateSpan.innerText = item.updatedAt || '';
+
+                leftLabel.appendChild(chk);
+                leftLabel.appendChild(titleSpan);
+                leftLabel.appendChild(countSpan);
+                leftLabel.appendChild(dateSpan);
+
+                const reviseBtn = document.createElement('button');
+                reviseBtn.type = 'button';
+                reviseBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-black bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 cursor-pointer flex-shrink-0';
+                reviseBtn.innerText = '✏️ 提取修正';
+                reviseBtn.addEventListener('click', () => extractBankForRevision(tagValue, reviseBtn));
+
+                row.appendChild(leftLabel);
+                row.appendChild(reviseBtn);
+                container.appendChild(row);
+            });
         }
 
         function convertGameQuestionToEditable(q) {
             const opts = Array.isArray(q.options) ? q.options : [];
             const ansIdx = Number.isInteger(q.answer) ? q.answer : 0;
             const letters = ['A', 'B', 'C', 'D'];
+
+            const rawOptionA = opts[0] ?? q.optionA ?? '';
+            const rawOptionB = opts[1] ?? q.optionB ?? '';
+            const rawOptionC = opts[2] ?? q.optionC ?? '';
+            const rawOptionD = opts[3] ?? q.optionD ?? '';
+
             return {
                 question: String(q.question || '').trim(),
-                optionA: String(opts[0] ?? q.optionA ?? '').trim(),
-                optionB: String(opts[1] ?? q.optionB ?? '').trim(),
-                optionC: String(opts[2] ?? q.optionC ?? '').trim(),
-                optionD: String(opts[3] ?? q.optionD ?? '').trim(),
+                optionA: String(rawOptionA).trim(),
+                optionB: String(rawOptionB).trim(),
+                optionC: String(rawOptionC).trim(),
+                optionD: String(rawOptionD).trim(),
                 answer: letters[ansIdx] || normalizeAnswer(q.answer)
             };
         }
 
-        async function extractBankForRevision(tag) {
-            if (!deleteVerified) return;
+        async function extractBankForRevision(tag, triggerBtn = null) {
+            if (!deleteVerified) {
+                alert('請先完成驗證再提取修正！');
+                return;
+            }
+            if (!tag) {
+                alert('題庫標籤為空，無法提取修正。');
+                return;
+            }
+
+            const originalText = triggerBtn ? triggerBtn.innerText : '';
+            if (triggerBtn) {
+                triggerBtn.disabled = true;
+                triggerBtn.innerText = '⏳ 提取中...';
+            }
+
             try {
-                const data = await apiGet({ action: 'questions', tags: encodeURIComponent(tag) });
+                const data = await apiGet({ action: 'questions', tags: tag });
                 const rawList = Array.isArray(data.questions) ? data.questions : [];
                 activeReviseTag = tag;
                 reviseEditableQuestions = rawList.map(convertGameQuestionToEditable);
+
+                if (reviseEditableQuestions.length === 0) {
+                    reviseEditableQuestions.push({
+                        question: '',
+                        optionA: '',
+                        optionB: '',
+                        optionC: '',
+                        optionD: '',
+                        answer: 'A'
+                    });
+                }
+
                 renderEditableQuestions('revise', reviseEditableQuestions);
-                document.getElementById('revise-editor-panel').classList.remove('hidden');
-                document.getElementById('revise-editor-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                const panel = document.getElementById('revise-editor-panel');
+                panel.classList.remove('hidden');
+                panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             } catch (err) {
-                alert(`提取題庫「${tag}」失敗：` + err.message);
+                alert(`提取題庫「${tag}」失敗：\n${err.message}\n\n請確認 Google Apps Script 已支援 action=questions 並重新部署最新版本。`);
+            } finally {
+                if (triggerBtn) {
+                    triggerBtn.disabled = false;
+                    triggerBtn.innerText = originalText || '✏️ 提取修正';
+                }
             }
         }
 
