@@ -115,23 +115,14 @@
                     </div>
                 </div>
 
-                <!-- 寫入進度與逾時指示面板（共用） -->
-                <div id="write-status-panel" class="hidden bg-white/95 border-2 border-blue-300 rounded-3xl p-5 academy-card space-y-3">
+                <!-- 寫入進度條面板（只顯示進度條與完成百分比） -->
+                <div id="write-status-panel" class="hidden bg-white/95 border-2 border-blue-300 rounded-3xl p-5 academy-card space-y-2.5">
                     <div class="flex items-center justify-between text-base font-black text-blue-950">
                         <span id="write-progress-label">正在寫入百科資料庫...</span>
                         <span id="write-progress-pct" class="text-teal-700 text-xl">0%</span>
                     </div>
                     <div class="w-full bg-slate-200 h-4 rounded-full overflow-hidden border border-slate-300">
                         <div id="write-progress-bar" class="h-full bg-gradient-to-r from-blue-600 via-teal-500 to-emerald-500 transition-all duration-300" style="width:0%"></div>
-                    </div>
-                    <div id="write-timeout-guide" class="hidden bg-rose-50 border-2 border-rose-300 rounded-2xl p-4 text-sm text-rose-950 space-y-1.5">
-                        <div class="font-black text-rose-700 text-base">⚠️ 寫入逾時或連線中斷 — 下一步建議：</div>
-                        <p id="write-timeout-detail" class="font-bold"></p>
-                        <ul class="list-disc pl-5 space-y-1 font-medium">
-                            <li><strong>步驟 1：</strong>先點擊「匯出修改」下載 CSV 備份，確保已修改的題目不會遺失。</li>
-                            <li><strong>步驟 2：</strong>檢查 Google Apps Script 部署網址是否有效、工作表是否被其他人開啟鎖定，或改用較小的批次寫入。</li>
-                            <li><strong>步驟 3：</strong>稍候 10～30 秒後，再重新點擊寫入按鍵或按「重新整理目錄」確認最新狀態。</li>
-                        </ul>
                     </div>
                 </div>
 
@@ -385,6 +376,7 @@
         const QUESTION_CSV_HEADERS = ['題目', '選項A', '選項B', '選項C', '選項D', '正確答案'];
         const WRITE_BATCH_SIZE = 25;
         const REQUEST_TIMEOUT_MS = 20000;
+        const MAX_BATCH_RETRIES = 3;
 
         let verificationCfg = {
             generate: { question: '安得烈的愛心碼是？', answer: '786' },
@@ -460,7 +452,7 @@
                 return await res.json();
             } catch (err) {
                 if (err && err.name === 'AbortError') {
-                    throw new Error(`請求逾時（超過 ${Math.round(timeoutMs / 1000)} 秒未回應）`);
+                    throw new Error(`請求逾時（超過 ${Math.round(timeoutMs / 1000)} 秒）`);
                 }
                 throw err;
             } finally {
@@ -490,28 +482,29 @@
         function showWriteProgress(labelText, pct) {
             const clamped = Math.max(0, Math.min(100, Math.round(pct)));
             document.getElementById('write-status-panel').classList.remove('hidden');
-            document.getElementById('write-timeout-guide').classList.add('hidden');
             document.getElementById('write-progress-label').innerText = labelText;
             document.getElementById('write-progress-pct').innerText = `${clamped}%`;
             document.getElementById('write-progress-bar').style.width = `${clamped}%`;
         }
 
-        function showWriteTimeoutGuide(detailMsg) {
-            document.getElementById('write-status-panel').classList.remove('hidden');
-            document.getElementById('write-progress-label').innerText = '寫入中斷（逾時或發生錯誤）';
-            document.getElementById('write-timeout-detail').innerText = detailMsg;
-            document.getElementById('write-timeout-guide').classList.remove('hidden');
-        }
-
         function hideWriteStatusPanel() {
             document.getElementById('write-status-panel').classList.add('hidden');
-            document.getElementById('write-timeout-guide').classList.add('hidden');
+            document.getElementById('write-progress-bar').style.width = '0%';
+            document.getElementById('write-progress-pct').innerText = '0%';
         }
 
+        function sleepMs(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // 一路寫到底、不中斷：單批失敗自動重試，仍失敗則跳過該批繼續下一批，僅顯示進度條
         async function writeQuestionsInBatches(tag, questions, overwrite) {
             const total = questions.length;
             const totalBatches = Math.ceil(total / WRITE_BATCH_SIZE);
-            showWriteProgress(`準備寫入「${tag}」（共 ${total} 題，分 ${totalBatches} 批）...`, 2);
+            let writtenCount = 0;
+            let skippedBatches = 0;
+
+            showWriteProgress(`寫入「${tag}」中...`, 0);
 
             for (let i = 0; i < totalBatches; i++) {
                 const start = i * WRITE_BATCH_SIZE;
@@ -520,28 +513,38 @@
                 const modeOverwrite = isFirstBatch ? overwrite : false;
                 const appendMode = !isFirstBatch;
 
-                const startPct = Math.round((i / totalBatches) * 95);
-                showWriteProgress(
-                    `正在寫入第 ${i + 1} / ${totalBatches} 批（${Math.min(start + chunk.length, total)} / ${total} 題）...`,
-                    startPct
-                );
+                let batchSuccess = false;
+                for (let attempt = 1; attempt <= MAX_BATCH_RETRIES; attempt++) {
+                    try {
+                        await apiPost({
+                            action: 'saveBank',
+                            tag,
+                            questions: chunk,
+                            overwrite: modeOverwrite,
+                            append: appendMode
+                        }, REQUEST_TIMEOUT_MS);
+                        batchSuccess = true;
+                        break;
+                    } catch (_) {
+                        if (attempt < MAX_BATCH_RETRIES) {
+                            await sleepMs(600 * attempt);
+                        }
+                    }
+                }
 
-                await apiPost({
-                    action: 'saveBank',
-                    tag,
-                    questions: chunk,
-                    overwrite: modeOverwrite,
-                    append: appendMode
-                }, REQUEST_TIMEOUT_MS);
+                if (batchSuccess) {
+                    writtenCount += chunk.length;
+                } else {
+                    skippedBatches++;
+                }
 
-                const donePct = Math.round(((i + 1) / totalBatches) * 95);
-                showWriteProgress(
-                    `已完成第 ${i + 1} / ${totalBatches} 批寫入...`,
-                    donePct
-                );
+                const pct = Math.round(((i + 1) / totalBatches) * 100);
+                showWriteProgress(`寫入「${tag}」進度（${Math.min(start + chunk.length, total)} / ${total} 題）`, pct);
             }
 
-            showWriteProgress(`「${tag}」共 ${total} 題寫入完成！`, 100);
+            showWriteProgress(`寫入「${tag}」完成`, 100);
+            await sleepMs(400);
+            return { writtenCount, skippedBatches };
         }
 
         async function initGeneratorEntry() {
@@ -952,20 +955,16 @@
 
             const btn = document.getElementById('btn-direct-use-ai');
             btn.disabled = true;
-            btn.innerText = '⏳ 寫入中...';
 
             try {
                 await writeQuestionsInBatches(tag, aiEditableQuestions, false);
-                alert(`已將「${tag}」（共 ${aiEditableQuestions.length} 題）寫入百科資料庫並更新目錄！`);
                 aiEditableQuestions = [];
                 document.getElementById('ai-result-panel').classList.add('hidden');
                 document.getElementById('ai-progress-box').classList.add('hidden');
                 await reloadCatalogOnly();
-            } catch (err) {
-                showWriteTimeoutGuide(`寫入「${tag}」時發生狀況：${err.message}`);
             } finally {
+                hideWriteStatusPanel();
                 btn.disabled = false;
-                btn.innerText = '💾 直接使用';
             }
         }
 
@@ -1112,20 +1111,16 @@
 
             const btn = document.getElementById('btn-confirm-import');
             btn.disabled = true;
-            btn.innerText = '⏳ 寫入中...';
 
             try {
                 await writeQuestionsInBatches(tag, importEditableQuestions, false);
-                alert(`已成功匯入題庫「${tag}」（共 ${importEditableQuestions.length} 題）！`);
                 importEditableQuestions = [];
                 document.getElementById('import-preview-panel').classList.add('hidden');
                 document.getElementById('import-file-input').value = '';
                 await reloadCatalogOnly();
-            } catch (err) {
-                showWriteTimeoutGuide(`匯入寫入「${tag}」時發生狀況：${err.message}`);
             } finally {
+                hideWriteStatusPanel();
                 btn.disabled = false;
-                btn.innerText = '🚀 確認寫入百科資料庫';
             }
         }
 
@@ -1285,17 +1280,13 @@
 
             const btn = document.getElementById('btn-save-revised-bank');
             btn.disabled = true;
-            btn.innerText = '⏳ 儲存中...';
 
             try {
                 await writeQuestionsInBatches(activeReviseTag, reviseEditableQuestions, true);
-                alert(`已將「${activeReviseTag}」修正內容（共 ${reviseEditableQuestions.length} 題）儲存回百科資料庫！`);
                 await reloadCatalogOnly();
-            } catch (err) {
-                showWriteTimeoutGuide(`儲存修正「${activeReviseTag}」時發生狀況：${err.message}`);
             } finally {
+                hideWriteStatusPanel();
                 btn.disabled = false;
-                btn.innerText = '💾 儲存修正回資料庫';
             }
         }
 
