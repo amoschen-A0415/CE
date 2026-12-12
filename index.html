@@ -3,677 +3,2230 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>全能大百科 — 大螢幕與唯一控制器</title>
+    <title>全能大百科 — 互動知識競賽</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap');
         body {
             font-family: 'Noto Sans TC', sans-serif;
-            background: radial-gradient(circle at top, #1e293b 0%, #0f172a 70%);
-            color: #f8fafc;
-            overflow-x: hidden;
+            background-color: #EEF2F6;
+            background-image:
+                radial-gradient(#CBD5E1 1.5px, transparent 1.5px),
+                radial-gradient(#CBD5E1 1.5px, #EEF2F6 1.5px);
+            background-size: 32px 32px;
+            background-position: 0 0, 16px 16px;
+            color: #1E293B;
+            user-select: none;
         }
-        .glass-panel {
-            background: rgba(15, 23, 42, 0.82);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(148, 163, 184, 0.25);
+        #qrcode canvas, #qrcode img {
+            margin: 0 auto;
+            display: block;
+            max-width: 100%;
+            height: auto;
         }
-        .firework-particle {
-            position: absolute;
-            width: 8px;
-            height: 8px;
-            border-radius: 9999px;
-            animation: burst 1.2s ease-out forwards;
+        .academy-card {
+            box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.12), 0 4px 0 rgba(37, 99, 235, 0.25);
         }
-        @keyframes burst {
-            0% { transform: translate(0, 0) scale(1); opacity: 1; }
-            100% { transform: translate(var(--tx), var(--ty)) scale(0.2); opacity: 0; }
+        .academy-btn {
+            box-shadow: 0 5px 0 rgba(15, 23, 42, 0.25);
+            transition: all 0.12s ease;
+        }
+        .academy-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(15, 23, 42, 0.25);
+        }
+        .choice-card {
+            transition: all 0.14s ease;
+        }
+        .choice-card:hover {
+            transform: translateY(-2px);
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen w-screen flex flex-col justify-between overflow-x-hidden">
 
-    <!-- 頂部狀態列 -->
-    <header class="w-full px-4 py-3 glass-panel flex flex-wrap items-center justify-between gap-2 z-20">
-        <div class="flex items-center gap-2.5">
-            <span class="text-2xl">🎮</span>
-            <h1 class="text-lg md:text-2xl font-black tracking-wider text-amber-300">全能大百科</h1>
-            <span id="role-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-slate-800 border border-slate-600 text-slate-200">
-                未登入
-            </span>
+    <audio id="bgm-audio" src="Two_Coins_Left.mp3" loop preload="auto"></audio>
+    <audio id="award-audio" src="Victory_Lap.mp3" preload="auto" crossorigin="anonymous"></audio>
+    <canvas id="awardFireworksCanvas" class="hidden fixed inset-0 w-screen h-screen z-[60] pointer-events-none"></canvas>
+
+    <!-- 大螢幕答題中半透明 overlay：暫停 / 鼓掌第一名 -->
+    <div id="host-pause-overlay" class="hidden fixed inset-0 z-40 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center pointer-events-none p-6">
+        <div class="bg-white/85 border-4 border-amber-400 rounded-3xl px-10 py-8 text-center shadow-2xl max-w-xl">
+            <div class="text-5xl mb-2">⏸️</div>
+            <div class="text-3xl md:text-5xl font-black text-slate-900">遊戲已暫停</div>
+            <div class="text-base md:text-lg font-bold text-slate-700 mt-2">目前仍可作答，等待控制器解除暫停</div>
         </div>
-        <div class="flex items-center gap-2 text-xs md:text-sm font-bold">
-            <span id="room-code-label" class="px-3 py-1 rounded-full bg-blue-950/80 border border-blue-500/40 text-blue-200">
-                房間：----
+    </div>
+
+    <div id="host-applause-overlay" class="hidden fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center pointer-events-none p-6">
+        <div class="bg-white/85 border-4 border-teal-400 rounded-3xl px-10 py-8 text-center shadow-2xl max-w-2xl">
+            <div class="text-5xl mb-2">👏🎉</div>
+            <div class="text-lg md:text-xl font-black text-teal-800 tracking-wider">目前第一名</div>
+            <div id="host-applause-leader-name" class="text-3xl md:text-5xl font-black text-slate-900 mt-1 break-all">---</div>
+            <div id="host-applause-leader-score" class="text-xl md:text-2xl font-black text-amber-700 mt-2">0 分</div>
+        </div>
+    </div>
+
+    <header id="main-header" class="w-full px-6 py-3 border-b-2 border-blue-200 bg-white/95 backdrop-blur-md flex flex-wrap justify-between items-center gap-2 z-10 flex-shrink-0 shadow-sm">
+        <div class="flex items-center space-x-3">
+            <span class="text-3xl md:text-4xl">📚</span>
+            <h1 id="header-main-title" class="text-2xl md:text-3xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-blue-700 via-teal-600 to-amber-600">
+                全能大百科
+            </h1>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+            <span id="controller-status-badge" class="px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-slate-100 border-2 border-slate-300 text-slate-700">
+                🎮 控制器：尚未連線
             </span>
-            <span id="volume-readout" class="px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-200">
-                🔊 80%
+            <span id="db-status-badge" class="px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-emerald-50 border-2 border-emerald-400 text-emerald-800">
+                🔗 已連線百科資料庫
             </span>
+            <button onclick="openApiConfigModal()" class="px-3 py-1 rounded-full text-xs md:text-sm font-black bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 cursor-pointer">
+                ⚙️ 資料庫連線設定
+            </button>
+            <a href="generator.html" class="px-3 py-1 rounded-full text-xs md:text-sm font-black bg-amber-50 hover:bg-amber-100 border border-amber-400 text-amber-900">
+                🛠️ 前往大百科生成
+            </a>
         </div>
     </header>
 
-    <main class="flex-grow flex items-center justify-center p-3 md:p-6">
+    <main class="flex-grow flex items-center justify-center p-3 md:p-5 relative">
 
-        <!-- 1. QR 掃碼／暱稱登入畫面 -->
-        <section id="login-screen" class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-6 glass-panel rounded-3xl p-6 md:p-8 shadow-2xl">
-            <div class="flex flex-col items-center justify-center bg-slate-900/70 rounded-2xl p-6 border border-slate-700 space-y-4">
-                <div class="text-sm font-black text-amber-300">📱 手機掃碼加入／開啟控制器</div>
-                <div id="qrcode-box" class="bg-white p-3 rounded-2xl"></div>
-                <div class="text-xs text-slate-300 text-center space-y-1">
-                    <div>輸入控制器暱稱 <span class="font-black text-amber-300">26328803</span> 可取得唯一控制權</div>
-                    <div id="controller-lock-status" class="text-emerald-300 font-bold">目前尚未指派唯一控制器</div>
+        <div id="view-lobby" class="w-full max-w-[96vw] min-h-[80vh] bg-white/95 border-2 border-blue-200 rounded-3xl p-4 md:p-6 academy-card flex flex-col justify-between">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center flex-grow">
+                <div class="md:col-span-6 lg:col-span-7 flex flex-col items-center justify-center border-b-2 md:border-b-0 md:border-r-2 border-dashed border-slate-300 pr-0 md:pr-6 pb-4 md:pb-0 text-center">
+                    <div class="mb-3 px-5 py-1.5 bg-blue-50 text-blue-900 font-black rounded-full border-2 border-blue-300 text-base md:text-lg shadow-sm">
+                        📱 掃描左側 QR Code 加入作答
+                    </div>
+                    <div class="p-5 bg-gradient-to-br from-blue-600 via-teal-500 to-amber-500 rounded-3xl shadow-2xl border-4 border-white transition-transform hover:scale-[1.01] duration-300">
+                        <div id="qrcode" class="bg-white p-4 rounded-2xl border-2 border-slate-200 flex items-center justify-center"></div>
+                    </div>
+                    <p id="join-url-preview" class="mt-2 text-xs text-slate-400 break-all max-w-lg"></p>
+                </div>
+
+                <div class="md:col-span-6 lg:col-span-5 flex flex-col justify-between gap-4 pl-0 md:pl-2">
+                    <div class="flex flex-col flex-grow min-h-[180px]">
+                        <h2 class="text-xl md:text-2xl font-black text-blue-900 mb-2 flex items-center justify-between">
+                            <span class="flex items-center gap-2">🎒 已報到參賽選手</span>
+                            <span id="player-count-badge" class="text-lg bg-blue-100 text-blue-900 px-3.5 py-1 rounded-full font-black border border-blue-300">0 人</span>
+                        </h2>
+                        <div id="player-list-lobby" class="grid grid-cols-2 lg:grid-cols-3 gap-2 overflow-y-auto max-h-[210px] content-start pr-1">
+                            <div class="col-span-full text-slate-500 bg-slate-50 text-center py-6 font-bold border-2 border-dashed border-slate-300 rounded-2xl text-base">
+                                尚未有玩家連線，請使用手機或平板掃碼加入...
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="w-full bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 text-sm text-slate-700 space-y-1.5">
+                        <div class="font-black text-amber-700 text-base flex items-center gap-1.5 border-b border-slate-200 pb-1">
+                            📜 重點規則說明
+                        </div>
+                        <p><strong class="text-blue-700">1. 作答倒數：</strong> 系統收到第一個答案後，開始倒數 <strong>5 秒</strong>。</p>
+                        <p><strong class="text-teal-700">2. 基本分與連勝加分：</strong> 每題答對基本得 <strong>20 分</strong>，答錯或未答得 <strong>0 分</strong>；連續答對在基本分 20 分上依連勝次數每次加 <strong>10%</strong>（第 1 題答對 20 分、連對第 2 題 22 分、連對第 3 題 24 分，以此類推，四捨五入取整數；答錯則連勝歸零）。</p>
+                        <p><strong class="text-rose-700">3. 答對名次加分：</strong> 每題第 1 位答對者加 <strong>+50% 基本分</strong>（10 分），第 2 位加 <strong>+40% 基本分</strong>（8 分），第 3 位加 <strong>+30% 基本分</strong>（6 分），第 4 位加 <strong>+20% 基本分</strong>（4 分），第 5 位加 <strong>+10% 基本分</strong>（2 分），第 6 位起加 0 分（獨立於連勝分數之外）。</p>
+                        <p><strong class="text-amber-700">4. 賽制與頒獎：</strong> 單一賽程不設初賽/決賽；個人賽取前三名頒獎，紅白團體賽以得勝團體分數及成員決勝。</p>
+                    </div>
+
+                    <div class="w-full pt-1">
+                        <button id="btn-go-select" onclick="openSelectionScreen()" class="academy-btn w-full py-3.5 text-xl md:text-2xl font-black text-white bg-gradient-to-r from-blue-600 via-teal-600 to-emerald-600 rounded-2xl hover:brightness-110 border-2 border-blue-900 cursor-pointer">
+                            🎯 前往選擇題庫與賽制
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-selection" class="hidden w-full max-w-6xl bg-white/95 border-2 border-blue-200 rounded-3xl p-5 md:p-7 academy-card flex flex-col justify-between gap-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-3">
+                <div>
+                    <h2 class="text-2xl md:text-3xl font-black text-blue-900">🗂️ 題庫標籤與賽制選擇</h2>
+                    <p class="text-sm md:text-base font-black text-teal-700 mt-1">
+                        💡 先點選分類標籤卡片，下方才會出現對應的題庫名稱卡片（最少 1 個、至多 9 個）
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button onclick="clearAllSelectedBanks()" class="px-3.5 py-2 rounded-xl text-sm font-black bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 cursor-pointer">
+                        🧹 清除已選題庫
+                    </button>
+                    <button onclick="refreshCatalogFromSheet()" class="px-3.5 py-2 rounded-xl text-sm font-black bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-300 cursor-pointer">
+                        🔄 重新載入目錄
+                    </button>
+                    <button onclick="backToLobby()" class="px-3.5 py-2 rounded-xl text-sm font-black bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 cursor-pointer">
+                        ← 返回主畫面
+                    </button>
                 </div>
             </div>
 
-            <div class="flex flex-col justify-center space-y-4">
-                <div>
-                    <h2 class="text-2xl font-black text-white">進入全能大百科</h2>
-                    <p class="text-xs text-slate-400 mt-1">輸入暱稱或 26328803 控制器密碼進入對應畫面</p>
+            <div class="space-y-3 bg-slate-50/90 p-4 rounded-2xl border-2 border-slate-200">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-black text-slate-800 text-base">
+                        1. 點選分類標籤卡片<span id="selected-category-filter-label" class="text-blue-700 ml-2 text-sm">（尚未點選分類）</span>
+                    </span>
+                    <button type="button" onclick="clearCategoryFilter()" class="px-3 py-1 rounded-xl text-xs font-black bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 cursor-pointer">
+                        取消分類選取
+                    </button>
+                </div>
+                <div id="category-cards-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
+                    <div class="col-span-full text-center text-slate-500 font-bold py-4">正在讀取分類標籤...</div>
+                </div>
+            </div>
+
+            <div class="space-y-3 bg-blue-50/50 p-4 rounded-2xl border-2 border-blue-200">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-black text-slate-800 text-base">
+                        2. 相關題庫名稱卡片（最少 1 個，至多 9 個）<span id="selected-tags-summary" class="text-teal-700 ml-2">已選 0 / 9 個題庫（共 0 題）</span>
+                    </span>
                 </div>
 
-                <div class="space-y-1.5">
-                    <label for="nickname-input" class="block text-sm font-black text-slate-200">暱稱／控制器代號</label>
-                    <input type="text" id="nickname-input" placeholder="輸入暱稱（控制器請輸入 26328803）"
-                        onkeydown="if(event.key==='Enter') handleLoginSubmit()"
-                        class="w-full bg-slate-900 border-2 border-slate-600 focus:border-amber-400 rounded-2xl px-4 py-3 text-base font-bold text-white outline-none">
+                <div id="tag-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 min-h-[140px]">
+                    <div class="col-span-full text-center text-slate-500 font-bold py-10">
+                        請先點選上方的「分類標籤卡片」，才會顯示該分類下的題庫名稱。
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="bg-slate-50/90 p-4 rounded-2xl border-2 border-slate-200 space-y-2.5">
+                    <span class="block font-black text-slate-800 text-base">3. 選擇出題題數（點選卡片）</span>
+                    <div id="question-count-cards" class="grid grid-cols-5 gap-2"></div>
                 </div>
 
-                <div class="space-y-1.5">
-                    <label for="room-input" class="block text-sm font-black text-slate-200">房間代碼（選填，預設自動建立）</label>
-                    <input type="text" id="room-input" placeholder="例如：QUIZ2026"
-                        class="w-full bg-slate-900 border-2 border-slate-700 focus:border-blue-400 rounded-2xl px-4 py-2.5 text-sm font-bold text-white outline-none">
+                <div class="bg-teal-50/60 p-4 rounded-2xl border-2 border-teal-200 space-y-2.5">
+                    <span class="block font-black text-slate-800 text-base">4. 選擇競賽模式（點選卡片）</span>
+                    <div id="game-mode-cards" class="grid grid-cols-2 gap-3"></div>
+                </div>
+            </div>
+
+            <button id="btn-start-game" onclick="startSelectedGame()" class="academy-btn w-full py-4 text-xl md:text-2xl font-black text-white bg-gradient-to-r from-blue-600 via-teal-600 to-emerald-600 rounded-2xl hover:brightness-110 border-2 border-blue-900 cursor-pointer">
+                🚀 開始遊戲（隨機打散出題）
+            </button>
+        </div>
+
+        <div id="view-question-splash" class="hidden fixed inset-0 z-40 bg-slate-900/90 backdrop-blur-md flex flex-col items-center justify-center">
+            <span id="splash-category-tag" class="text-lg md:text-2xl text-teal-300 font-black tracking-wider mb-2 px-4 py-1 rounded-full bg-white/10"></span>
+            <h1 id="splash-question-number" class="text-7xl md:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-300 via-amber-200 to-emerald-300">
+                第 1 題
+            </h1>
+        </div>
+
+        <div id="view-game" class="hidden w-full h-full max-h-[94vh] grid-cols-1 md:grid-cols-12 gap-4">
+            <div class="md:col-span-4 lg:col-span-3 flex flex-col justify-between gap-3 max-h-[90vh]">
+                <div class="bg-white/95 border-2 border-blue-200 rounded-3xl p-3 academy-card flex flex-col justify-between overflow-hidden flex-grow">
+                    <div class="overflow-hidden flex flex-col h-full">
+                        <h3 class="text-slate-800 text-xl font-black mb-2 flex items-center justify-between border-b-2 border-slate-200 pb-2">
+                            <span>🔥 實時排行榜</span>
+                            <span id="game-total-players-badge" class="text-sm bg-blue-50 text-blue-800 px-3 py-1 rounded-full border border-blue-300">0 人</span>
+                        </h3>
+                        <div id="team-scoreboard" class="hidden grid-cols-2 gap-2 mb-3">
+                            <div class="bg-rose-50 border-2 border-rose-400 p-2 rounded-2xl text-center">
+                                <span class="text-xs font-black text-rose-800 block">🔴 紅隊總分</span>
+                                <span id="team-red-score-display" class="text-2xl font-black text-rose-950">0</span>
+                            </div>
+                            <div class="bg-blue-50 border-2 border-blue-400 p-2 rounded-2xl text-center">
+                                <span class="text-xs font-black text-blue-800 block">⚪ 白隊總分</span>
+                                <span id="team-white-score-display" class="text-2xl font-black text-blue-950">0</span>
+                            </div>
+                        </div>
+                        <div id="players-dashboard" class="flex flex-col space-y-2 overflow-y-auto flex-grow pr-1"></div>
+                    </div>
+                    <div class="mt-2 pt-2 border-t-2 border-slate-200 text-right">
+                        <span id="round-status-hint" class="text-teal-700 font-black text-sm md:text-base">等待第一個答案送出...</span>
+                    </div>
                 </div>
 
-                <button onclick="handleLoginSubmit()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-slate-950 font-black text-lg shadow-lg hover:brightness-105 cursor-pointer">
-                    🚀 進入遊戲／控制器
+                <div class="bg-white/95 border-2 border-teal-200 rounded-2xl px-4 py-3 academy-card flex-shrink-0 space-y-1.5">
+                    <div class="flex items-center justify-between text-xs md:text-sm font-black text-slate-800">
+                        <span class="flex items-center gap-1.5">
+                            <i id="bgm-volume-icon" class="fa-solid fa-volume-high text-teal-600"></i>
+                            背景音樂音量（Two_Coins_Left.mp3）
+                        </span>
+                        <span id="bgm-volume-label" class="text-teal-700">60%</span>
+                    </div>
+                    <input id="bgm-volume-slider" type="range" min="0" max="100" value="60" oninput="setBgmVolume(this.value, true)"
+                        class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-teal-600">
+                </div>
+            </div>
+
+            <div class="md:col-span-8 lg:col-span-9 bg-white/95 border-2 border-teal-200 rounded-3xl p-6 md:p-8 academy-card flex flex-col justify-between">
+                <div class="w-full flex-shrink-0">
+                    <div class="w-full bg-slate-200 h-4 rounded-full mb-4 overflow-hidden border border-slate-300">
+                        <div id="timer-bar" class="h-full bg-gradient-to-r from-blue-600 via-teal-500 to-amber-500 w-full transition-all duration-100 ease-linear"></div>
+                    </div>
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span id="question-number" class="text-blue-900 bg-blue-50 px-4 py-1 rounded-full border border-blue-300 font-black text-xl md:text-2xl">QUESTION 01/10</span>
+                            <span id="game-active-category-badge" class="text-teal-900 bg-teal-50 px-3.5 py-1 rounded-full border border-teal-300 font-black text-xs md:text-base"></span>
+                        </div>
+                        <span id="timer-text" class="text-2xl md:text-4xl font-black text-rose-600">⏱️ 首答後 5s</span>
+                    </div>
+                    <div class="w-full py-2 px-5 mb-4 bg-slate-50 rounded-2xl border-l-8 border-blue-600">
+                        <h2 id="question-text" class="text-3xl md:text-4xl lg:text-5xl font-black text-slate-900 leading-tight">題目載入中...</h2>
+                    </div>
+                </div>
+                <div id="options-container" class="grid grid-cols-1 gap-3.5 w-full my-auto"></div>
+            </div>
+        </div>
+
+        <div id="view-result" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-md p-4 md:p-6">
+            <div class="relative w-full max-w-7xl h-full max-h-[92vh] bg-[#EEF2F6] border-4 border-amber-400 rounded-3xl p-5 md:p-7 flex flex-col justify-between shadow-2xl overflow-hidden">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <h2 class="text-2xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-600 via-orange-600 to-rose-600">
+                        🏆 最終頒獎典禮 🏆
+                    </h2>
+                    <div class="flex items-center gap-2">
+                        <button onclick="AwardCelebration.start()" class="px-4 py-2 rounded-xl bg-amber-500 text-white font-black text-sm hover:bg-amber-600 cursor-pointer">
+                            🎆 重播頒獎音效與煙火
+                        </button>
+                        <button onclick="location.reload()" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-black text-sm hover:bg-blue-700 cursor-pointer">
+                            🔄 回到大廳再開一局
+                        </button>
+                    </div>
+                </div>
+
+                <div id="result-solo-layout" class="grid grid-cols-1 md:grid-cols-12 gap-5 flex-grow overflow-hidden my-2 pb-16">
+                    <div class="md:col-span-3 bg-white rounded-2xl p-4 border-2 border-slate-200 flex flex-col overflow-hidden">
+                        <div class="flex justify-between items-center mb-3 border-b-2 border-slate-200 pb-2">
+                            <span class="font-black text-lg text-slate-800">參賽者</span>
+                            <span id="result-left-count" class="text-xs bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full font-black">0 人</span>
+                        </div>
+                        <div id="result-left-list" class="space-y-2 overflow-y-auto pr-1 flex-grow"></div>
+                    </div>
+
+                    <div class="md:col-span-6 bg-white border-4 border-amber-400 rounded-3xl p-5 flex flex-col items-center justify-center text-center overflow-y-auto">
+                        <span class="text-amber-800 font-black tracking-widest text-sm mb-2 bg-amber-100 px-4 py-1 rounded-full border border-amber-300">TOP 3 榮耀榜</span>
+                        <div id="top3-container" class="w-full flex flex-col items-center space-y-3 my-auto"></div>
+                    </div>
+
+                    <div class="md:col-span-3 bg-white rounded-2xl p-4 border-2 border-slate-200 flex flex-col overflow-hidden">
+                        <div class="flex justify-between items-center mb-3 border-b-2 border-slate-200 pb-2">
+                            <span class="font-black text-lg text-slate-800">參賽者</span>
+                            <span id="result-right-count" class="text-xs bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full font-black">0 人</span>
+                        </div>
+                        <div id="result-right-list" class="space-y-2 overflow-y-auto pr-1 flex-grow"></div>
+                    </div>
+                </div>
+
+                <div id="result-team-layout" class="hidden flex-grow overflow-y-auto my-2 pb-16 bg-white border-4 border-amber-400 rounded-3xl p-6 flex flex-col items-center justify-center text-center">
+                    <div id="team-champion-content" class="w-full max-w-3xl space-y-4"></div>
+                </div>
+
+                <div class="absolute bottom-4 left-5 z-[70] w-[300px] sm:w-[340px] bg-white/95 border-2 border-amber-300 rounded-2xl px-4 py-2.5 academy-card space-y-1">
+                    <div class="flex items-center justify-between text-xs md:text-sm font-black text-slate-800">
+                        <span class="flex items-center gap-1.5 truncate">
+                            <i id="award-volume-icon" class="fa-solid fa-volume-high text-amber-600"></i>
+                            頒獎音效音量（Victory_Lap.mp3）
+                        </span>
+                        <span id="award-volume-label" class="text-amber-700 ml-2 flex-shrink-0">60%</span>
+                    </div>
+                    <input id="award-volume-slider" type="range" min="0" max="100" value="60" oninput="AwardCelebration.setVolume(this.value, true)"
+                        class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-amber-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- 手機端：參賽作答器 / 全能大百科控制器 -->
+        <div id="view-player-mobile" class="hidden fixed inset-0 z-50 bg-[#EEF2F6] p-3 md:p-4 flex-col justify-between overflow-y-auto">
+            <div id="mobile-top-bar" class="text-center space-y-1 flex-shrink-0 bg-white p-3 rounded-2xl border-2 border-blue-300 shadow-sm">
+                <span class="text-2xl">📚</span>
+                <h2 id="mobile-header-title" class="text-xl md:text-2xl font-black text-blue-900">全能大百科答題器</h2>
+                <p id="player-mobile-name" class="text-teal-700 font-bold text-sm md:text-base">正在連線大螢幕...</p>
+                <div id="mobile-team-badge" class="hidden text-sm font-black px-3 py-1 rounded-full w-max mx-auto border-2"></div>
+                <div id="mobile-question-banner" class="hidden bg-blue-50 border-2 border-blue-400 py-1.5 px-4 rounded-xl text-blue-900 font-black text-base md:text-lg mt-2">
+                    第 1 題
+                </div>
+            </div>
+
+            <div id="mobile-join-form" class="space-y-4 bg-white p-6 rounded-3xl border-2 border-blue-300 my-auto shadow-lg">
+                <label class="block text-center font-black text-slate-700 text-lg">請輸入座號或暱稱</label>
+                <input type="text" id="mobile-name-input" maxlength="20" placeholder="請輸入您的名字..."
+                    class="w-full bg-slate-50 border-2 border-slate-300 p-4 rounded-2xl text-center text-slate-800 text-xl font-black focus:border-blue-600 outline-none">
+                <button id="btn-mobile-join" class="academy-btn w-full py-4 bg-gradient-to-r from-blue-600 to-teal-600 text-white font-black text-xl rounded-2xl border-2 border-blue-900">
+                    🙋 確認參賽
                 </button>
             </div>
-        </section>
 
-        <!-- 2. 大螢幕／同步主舞台 -->
-        <section id="stage-screen" class="hidden w-full max-w-6xl space-y-4">
-            <div class="glass-panel rounded-3xl p-5 md:p-7 relative overflow-hidden min-h-[460px] flex flex-col justify-between">
-                <!-- 煙火容器 -->
-                <div id="fireworks-layer" class="pointer-events-none absolute inset-0 z-30 overflow-hidden"></div>
-
-                <!-- 暫停半透明訊息框 -->
-                <div id="pause-overlay" class="hidden absolute inset-0 z-20 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div class="bg-slate-900/90 border-2 border-amber-400 rounded-3xl px-8 py-6 text-center space-y-2 shadow-2xl">
-                        <div class="text-4xl">⏸️</div>
-                        <div class="text-2xl md:text-3xl font-black text-amber-300">遊戲已暫停</div>
-                        <div class="text-sm text-slate-300 font-bold">暫停中仍可作答，等待控制器解除暫停</div>
-                    </div>
-                </div>
-
-                <!-- 鼓掌第一名半透明 ID 訊息框（持續 2 秒） -->
-                <div id="applause-overlay" class="hidden absolute inset-0 z-20 bg-slate-950/55 backdrop-blur-[2px] flex items-center justify-center p-4">
-                    <div class="bg-amber-400/20 border-2 border-amber-300 rounded-3xl px-10 py-7 text-center space-y-2 shadow-2xl">
-                        <div class="text-4xl">👏🏆</div>
-                        <div class="text-xs font-black tracking-widest text-amber-200">目前第一名</div>
-                        <div id="applause-leader-id" class="text-3xl md:text-5xl font-black text-white">玩家 A</div>
-                        <div id="applause-leader-score" class="text-base font-bold text-amber-200">0 分</div>
-                    </div>
-                </div>
-
-                <!-- 賽制與題庫資訊列 -->
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3 z-10">
-                    <div class="flex flex-wrap items-center gap-2 text-xs md:text-sm font-black">
-                        <span class="px-3 py-1 rounded-full bg-indigo-950 border border-indigo-400/50 text-indigo-200">
-                            題庫：<span id="stage-bank-label">綜合常識</span>
-                        </span>
-                        <span class="px-3 py-1 rounded-full bg-teal-950 border border-teal-400/50 text-teal-200">
-                            賽制：<span id="stage-mode-label">經典搶分賽</span>
-                        </span>
-                        <span class="px-3 py-1 rounded-full bg-slate-800 border border-slate-600 text-slate-200">
-                            進度：<span id="stage-progress-label">1 / 5</span>
-                        </span>
-                    </div>
-                    <div id="stage-controller-tag" class="text-xs font-black text-amber-300">
-                        唯一控制器：26328803
-                    </div>
-                </div>
-
-                <!-- 答題區 -->
-                <div id="stage-quiz-view" class="my-auto py-5 space-y-5 z-10">
-                    <div id="stage-question-text" class="text-xl md:text-3xl font-black text-white leading-snug">
-                        題目載入中...
-                    </div>
-                    <div id="stage-options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-                        <div id="stage-feedback-text" class="text-sm font-black text-emerald-300"></div>
-                        <button onclick="advanceQuestion()" class="px-5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-black text-sm cursor-pointer">
-                            下一題／前往頒獎 →
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 頒獎畫面區 -->
-                <div id="stage-podium-view" class="hidden my-auto py-6 text-center space-y-5 z-10">
-                    <div class="text-4xl">🏆🎉</div>
-                    <h2 class="text-2xl md:text-4xl font-black text-amber-300">頒獎典禮 — 榮耀榜</h2>
-                    <div id="podium-ranking-list" class="max-w-xl mx-auto space-y-2.5 text-left"></div>
-                    <div id="fireworks-timer-badge" class="text-xs font-black text-rose-300 h-5"></div>
-                </div>
-
-                <!-- 玩家即時積分列 -->
-                <div id="scoreboard-strip" class="flex flex-wrap gap-2 pt-3 border-t border-slate-800 z-10"></div>
+            <div id="mobile-answers-grid" class="hidden grid-cols-2 gap-4 w-full h-full max-h-[60vh] my-auto items-stretch p-1">
+                <button id="mobile-btn-0" onclick="mobileSubmitAnswer(0)" class="mobile-answer-btn academy-btn w-full h-full bg-blue-600 rounded-2xl text-5xl font-black text-white flex items-center justify-center border-2 border-blue-900">A</button>
+                <button id="mobile-btn-1" onclick="mobileSubmitAnswer(1)" class="mobile-answer-btn academy-btn w-full h-full bg-teal-600 rounded-2xl text-5xl font-black text-white flex items-center justify-center border-2 border-teal-900">B</button>
+                <button id="mobile-btn-2" onclick="mobileSubmitAnswer(2)" class="mobile-answer-btn academy-btn w-full h-full bg-amber-500 rounded-2xl text-5xl font-black text-white flex items-center justify-center border-2 border-amber-700">C</button>
+                <button id="mobile-btn-3" onclick="mobileSubmitAnswer(3)" class="mobile-answer-btn academy-btn w-full h-full bg-rose-600 rounded-2xl text-5xl font-black text-white flex items-center justify-center border-2 border-rose-900">D</button>
             </div>
 
-            <!-- 控制器專屬面板（僅 26328803 唯一控制器顯示） -->
-            <div id="controller-deck" class="hidden glass-panel rounded-3xl p-5 md:p-6 border-2 border-amber-400/70 space-y-5">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="text-2xl">🎛️</span>
-                        <h3 class="text-lg md:text-xl font-black text-amber-300">全能大百科控制器（唯一控制權：26328803）</h3>
+            <!-- 全能大百科控制器畫面（唯一控制器） -->
+            <div id="mobile-controller-panel" class="hidden flex-col gap-3 my-2 flex-grow">
+                <!-- 控制器 1：題庫與賽制選擇（同步大螢幕） -->
+                <div id="ctrl-section-setup" class="bg-white rounded-3xl border-2 border-blue-300 p-4 space-y-4 shadow-md">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                        <div class="font-black text-blue-900 text-lg">🎮 題庫與賽制控制</div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="ctrlClearBanks()" class="px-3 py-1 rounded-xl text-xs font-black bg-amber-50 text-amber-900 border border-amber-300">
+                                清除已選
+                            </button>
+                            <button type="button" onclick="ctrlRefreshCatalog()" class="px-3 py-1 rounded-xl text-xs font-black bg-blue-50 text-blue-900 border border-blue-300">
+                                重新載入
+                            </button>
+                        </div>
                     </div>
-                    <div class="flex gap-2">
-                        <button onclick="setPhase('quiz')" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-black text-white cursor-pointer">
-                            切換答題畫面
-                        </button>
-                        <button onclick="setPhase('podium')" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-black text-slate-950 cursor-pointer">
-                            切換頒獎畫面
-                        </button>
+
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-black text-slate-800 text-sm">1. 分類標籤卡片</span>
+                            <button type="button" onclick="ctrlClearCategories()" class="text-xs font-black text-slate-600 underline">取消分類</button>
+                        </div>
+                        <div id="ctrl-category-cards" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
                     </div>
+
+                    <div class="space-y-2">
+                        <div class="font-black text-slate-800 text-sm">
+                            2. 相關題庫卡片 <span id="ctrl-selected-summary" class="text-teal-700 ml-1">已選 0 / 9 個題庫</span>
+                        </div>
+                        <div id="ctrl-bank-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div class="col-span-full text-center text-xs font-bold text-slate-500 py-4 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+                                請先點選上方分類標籤卡片
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="font-black text-slate-800 text-sm">3. 出題題數</div>
+                        <div id="ctrl-count-cards" class="grid grid-cols-5 gap-1.5"></div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="font-black text-slate-800 text-sm">4. 競賽模式</div>
+                        <div id="ctrl-mode-cards" class="grid grid-cols-2 gap-2"></div>
+                    </div>
+
+                    <button id="ctrl-btn-start-game" type="button" onclick="ctrlSendStartGame()" class="academy-btn w-full py-3.5 text-lg font-black text-white bg-gradient-to-r from-blue-600 via-teal-600 to-emerald-600 rounded-2xl border-2 border-blue-900">
+                        🚀 開始遊戲（同步大螢幕）
+                    </button>
                 </div>
 
-                <!-- 題庫與賽制控制 -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-900/75 p-4 rounded-2xl border border-slate-700">
-                    <div class="space-y-1">
-                        <label for="ctrl-bank-select" class="block text-xs font-black text-slate-300">選擇題庫</label>
-                        <select id="ctrl-bank-select" onchange="syncBankAndMode()"
-                            class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-sm font-bold text-white">
-                            <option value="綜合常識">綜合常識</option>
-                            <option value="安得烈公益與惜食">安得烈公益與惜食</option>
-                            <option value="科學與自然探索">科學與自然探索</option>
-                        </select>
+                <!-- 控制器 2：答題過程控制（暫停 / 鼓掌 / 調整音量） -->
+                <div id="ctrl-section-gameplay" class="bg-white rounded-3xl border-2 border-teal-300 p-4 space-y-3 shadow-md">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                        <span class="font-black text-teal-900 text-base">🎯 答題過程控制</span>
+                        <span id="ctrl-live-progress" class="text-xs font-black bg-teal-50 text-teal-800 px-2.5 py-1 rounded-full border border-teal-300">待命 / 進行中</span>
                     </div>
-                    <div class="space-y-1">
-                        <label for="ctrl-mode-select" class="block text-xs font-black text-slate-300">選擇賽制</label>
-                        <select id="ctrl-mode-select" onchange="syncBankAndMode()"
-                            class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-sm font-bold text-white">
-                            <option value="經典搶分賽">經典搶分賽</option>
-                            <option value="限時挑戰賽">限時挑戰賽</option>
-                            <option value="團體接力賽">團體接力賽</option>
-                        </select>
-                    </div>
-                    <div class="space-y-1">
-                        <label for="ctrl-count-select" class="block text-xs font-black text-slate-300">題數設定</label>
-                        <select id="ctrl-count-select" onchange="syncBankAndMode()"
-                            class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-sm font-bold text-white">
-                            <option value="3">3 題</option>
-                            <option value="5" selected>5 題</option>
-                        </select>
-                    </div>
-                </div>
 
-                <!-- 答題過程按鍵列 -->
-                <div id="ctrl-quiz-buttons" class="space-y-2">
-                    <div class="text-xs font-black text-teal-300">答題過程控制鍵</div>
-                    <div class="flex flex-wrap items-center gap-3">
-                        <button id="btn-toggle-pause" onclick="togglePauseGame()"
-                            class="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm cursor-pointer">
+                    <div class="grid grid-cols-2 gap-3">
+                        <button id="ctrl-btn-pause" type="button" onclick="ctrlTogglePause()" class="academy-btn py-3.5 px-3 rounded-2xl font-black text-base bg-amber-500 text-white border-2 border-amber-700">
                             ⏸️ 暫停
                         </button>
-                        <button onclick="triggerApplauseLeader()"
-                            class="px-5 py-3 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-sm cursor-pointer">
-                            👏 鼓掌（顯示第一名 2 秒）
+                        <button id="ctrl-btn-applause" type="button" onclick="ctrlTriggerApplause()" class="academy-btn py-3.5 px-3 rounded-2xl font-black text-base bg-teal-600 text-white border-2 border-teal-900">
+                            👏 鼓掌
                         </button>
-                        <div class="flex items-center gap-2 bg-slate-900 border border-slate-700 px-4 py-2.5 rounded-2xl">
-                            <span class="text-xs font-black text-slate-200">🔊 音量</span>
-                            <input type="range" id="ctrl-volume-quiz" min="0" max="100" value="80"
-                                oninput="syncVolume(this.value)" class="w-28 accent-teal-400 cursor-pointer">
-                            <span id="ctrl-vol-val-quiz" class="text-xs font-black text-teal-300 w-9">80%</span>
+                    </div>
+
+                    <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-1.5">
+                        <div class="flex items-center justify-between text-xs font-black text-slate-800">
+                            <span>🔊 調整背景音樂音量</span>
+                            <span id="ctrl-bgm-vol-label" class="text-teal-700">60%</span>
                         </div>
+                        <input id="ctrl-bgm-vol-slider" type="range" min="0" max="100" value="60" oninput="ctrlSetBgmVolume(this.value)"
+                            class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-teal-600">
                     </div>
                 </div>
 
-                <!-- 頒獎畫面按鍵列 -->
-                <div id="ctrl-podium-buttons" class="hidden space-y-2">
-                    <div class="text-xs font-black text-rose-300">頒獎畫面控制鍵</div>
-                    <div class="flex flex-wrap items-center gap-3">
-                        <button onclick="triggerFireworksAndSound()"
-                            class="px-5 py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-400 hover:brightness-105 text-slate-950 font-black text-sm cursor-pointer">
-                            🎆 煙火與音效（播 15 秒）
+                <!-- 控制器 3：頒獎畫面控制（煙火與音效 / 調整音量 / 重開新局） -->
+                <div id="ctrl-section-award" class="bg-white rounded-3xl border-2 border-amber-400 p-4 space-y-3 shadow-md">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                        <span class="font-black text-amber-900 text-base">🏆 頒獎畫面控制</span>
+                        <span class="text-xs font-black bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full border border-amber-300">頒獎區</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <button type="button" onclick="ctrlTriggerAwardCelebration()" class="academy-btn py-3.5 px-3 rounded-2xl font-black text-sm md:text-base bg-gradient-to-r from-amber-500 to-rose-500 text-white border-2 border-amber-700">
+                            🎆 煙火與音效
                         </button>
-                        <div class="flex items-center gap-2 bg-slate-900 border border-slate-700 px-4 py-2.5 rounded-2xl">
-                            <span class="text-xs font-black text-slate-200">🔊 音量</span>
-                            <input type="range" id="ctrl-volume-podium" min="0" max="100" value="80"
-                                oninput="syncVolume(this.value)" class="w-28 accent-rose-400 cursor-pointer">
-                            <span id="ctrl-vol-val-podium" class="text-xs font-black text-rose-300 w-9">80%</span>
-                        </div>
-                        <button onclick="restartNewGame()"
-                            class="px-5 py-3 rounded-2xl bg-slate-700 hover:bg-slate-600 text-white font-black text-sm border border-slate-500 cursor-pointer">
+                        <button type="button" onclick="ctrlRestartNewGame()" class="academy-btn py-3.5 px-3 rounded-2xl font-black text-sm md:text-base bg-blue-600 text-white border-2 border-blue-900">
                             🔄 重開新局
                         </button>
                     </div>
+
+                    <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-1.5">
+                        <div class="flex items-center justify-between text-xs font-black text-slate-800">
+                            <span>🔊 調整頒獎音效音量</span>
+                            <span id="ctrl-award-vol-label" class="text-amber-700">60%</span>
+                        </div>
+                        <input id="ctrl-award-vol-slider" type="range" min="0" max="100" value="60" oninput="ctrlSetAwardVolume(this.value)"
+                            class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-amber-500">
+                    </div>
                 </div>
             </div>
-        </section>
 
+            <div id="mobile-final-result" class="hidden my-auto flex-col items-center justify-center space-y-3 text-center bg-white border-4 border-amber-400 p-6 rounded-3xl shadow-xl w-full">
+                <span class="text-6xl" id="mobile-result-icon">🏆</span>
+                <h2 class="text-2xl font-black text-amber-800">遊戲最終結算</h2>
+                <div id="mobile-result-body" class="text-lg font-black text-slate-800 space-y-1"></div>
+            </div>
+
+            <div id="mobile-status-text" class="text-center text-slate-600 font-black py-1 text-sm flex-shrink-0">
+                連線成功！請輸入暱稱完成登錄
+            </div>
+        </div>
     </main>
 
+    <div id="api-config-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-2 border-blue-300 max-w-xl w-full p-6 space-y-4 shadow-2xl">
+            <h3 class="text-xl font-black text-blue-900">🔗 百科資料庫 Apps Script 網址</h3>
+            <p class="text-sm text-slate-600">目前已焊死預設網址；如需暫時切換其他部署網址可在此調整。</p>
+            <input type="url" id="input-gas-url" placeholder="https://script.google.com/macros/s/xxxxx/exec"
+                class="w-full border-2 border-slate-300 rounded-xl p-3 text-sm font-bold focus:border-blue-600 outline-none">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeApiConfigModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">取消</button>
+                <button onclick="saveApiConfigUrl()" class="px-5 py-2 rounded-xl bg-blue-600 text-white font-black text-sm cursor-pointer">儲存並載入目錄</button>
+            </div>
+        </div>
+    </div>
+
     <script>
+        const STORAGE_KEY_GAS_URL = 'omnipedia_gas_url';
+        const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxHR3W6PewbTLhyvb_Nk1rF4leS17swJz-PXISZLZATVbWV8PNx5ai66DhInrBFhT4Zcw/exec';
+        const AWARD_AUDIO_FILE = 'Victory_Lap.mp3';
         const CONTROLLER_NICKNAME = '26328803';
+        const BASE_SCORE = 20;
+        const MAX_BANK_SLOTS = 9;
+        const QUESTION_COUNT_OPTIONS = [10, 15, 20, 25, 30];
+        const GAME_MODE_OPTIONS = [
+            { value: 'solo', title: '👤 個人賽', desc: '取前三名榮耀頒獎' },
+            { value: 'team', title: '🔴⚪ 紅白團體賽', desc: '分紅白兩隊比拼總分' }
+        ];
 
-        const QUESTION_BANKS = {
-            '綜合常識': [
-                { q: '台灣最高峰玉山的海拔高度約是多少公尺？', opts: ['2,952 公尺', '3,952 公尺', '4,210 公尺', '3,180 公尺'], ans: 1 },
-                { q: '太陽系中距離太陽最近的行星是哪一顆？', opts: ['金星', '火星', '水星', '木星'], ans: 2 },
-                { q: '標準鍵盤上最常見的英文字母排列方式稱為？', opts: ['QWERTY', 'ABCD', 'DVORAK', 'COLEMAK'], ans: 0 },
-                { q: '水的沸點在標準大氣壓下為攝氏幾度？', opts: ['90°C', '100°C', '110°C', '120°C'], ans: 1 },
-                { q: '台灣本島最南端的燈塔是哪一座？', opts: ['富貴角燈塔', '三貂角燈塔', '鵝鑾鼻燈塔', '白沙岬燈塔'], ans: 2 }
-            ],
-            '安得烈公益與惜食': [
-                { q: '「惜食」的核心精神之一是什麼？', opts: ['只挑高價食材', '珍惜食物並減少浪費', '購買過量囤積', '忽略保存期限'], ans: 1 },
-                { q: '食物銀行主要協助解決哪類社會議題？', opts: ['減緩食物浪費並支援弱勢營養需求', '增加塑膠袋使用', '縮短農產品產季', '減少社區互助'], ans: 0 },
-                { q: '挑選食材時落實「先買先用、先進先出」有助於？', opts: ['提高過期丟棄率', '降低家庭與社區食材浪費', '增加冰箱耗電', '縮短食材新鮮度'], ans: 1 },
-                { q: '公益關懷行動中，下列何者最能展現社區陪伴？', opts: ['定期關懷與物資支援', '置之不理', '只做一次性宣傳', '製造更多包裝垃圾'], ans: 0 },
-                { q: '均衡飲食對成長中學童的重要性在於？', opts: ['提供充足營養支持健康發展', '取代所有運動', '減少水分攝取', '只吃單一食物'], ans: 0 }
-            ],
-            '科學與自然探索': [
-                { q: '植物進行光合作用時主要吸收哪種氣體？', opts: ['氧氣', '二氧化碳', '氮氣', '氦氣'], ans: 1 },
-                { q: '聲音在下列哪一種介質中傳播最快？', opts: ['真空', '空氣', '水', '鋼鐵'], ans: 3 },
-                { q: '地球自轉一圈大約需要多少時間？', opts: ['12 小時', '24 小時', '7 天', '30 天'], ans: 1 },
-                { q: '彩虹通常由幾種主要色光組成？', opts: ['五種', '六種', '七種', '八種'], ans: 2 },
-                { q: '下列何者屬於再生能源？', opts: ['煤炭', '石油', '太陽能', '天然氣'], ans: 2 }
-            ]
+        const DEMO_CATALOG = [
+            { sheetName: '示範_安得烈', tag: '安得烈慈善協會', count: 6, updatedAt: '示範資料', labels: ['安得烈食物銀行', 'ESG'] },
+            { sheetName: '示範_三年級國文', tag: '三年級國文', count: 6, updatedAt: '示範資料', labels: ['國文'] },
+            { sheetName: '示範_五年級英文', tag: '五年級英文', count: 6, updatedAt: '示範資料', labels: ['英文'] }
+        ];
+
+        let catalogList = [];
+        let selectedCategoryLabels = [];
+        let selectedBankTags = [];
+
+        let peer = null;
+        let hostConn = null;
+        let players = [];
+        let myPlayerId = null;
+        let isMobileControllerMode = false;
+        let activeControllerConn = null;
+        let activeControllerPeerId = null;
+
+        let gameMode = 'solo';
+        let questionCountTarget = 10;
+        let quizDatabase = [];
+        let currentQuestionIndex = 0;
+
+        let timerInterval = null;
+        let isTransitioning = false;
+        let timerStarted = false;
+        let maxTime = 5;
+        let hasSubmittedCurrentAnswer = false;
+        let answerSequenceCounter = 0;
+
+        let isGamePausedByController = false;
+        let applauseTimeoutId = null;
+        let hostScreenPhase = 'lobby'; // lobby | selection | gameplay | result
+
+        window.onload = () => {
+            const params = new URLSearchParams(window.location.search);
+            const hostId = params.get('host');
+            if (hostId) {
+                document.getElementById('main-header').classList.add('hidden');
+                document.getElementById('view-lobby').classList.add('hidden');
+                document.getElementById('view-player-mobile').classList.remove('hidden');
+                document.getElementById('view-player-mobile').classList.add('flex');
+                initMobileController(hostId);
+            } else {
+                setBgmVolume(60, false);
+                AwardCelebration.setVolume(60, false);
+                updateDbStatusBadge();
+                updateControllerBadge();
+                renderQuestionCountCards();
+                renderGameModeCards();
+                initHostPeer();
+                refreshCatalogFromSheet(true);
+            }
         };
 
-        let roomChannel = null;
-        let state = {
-            roomCode: 'QUIZ2026',
-            controllerId: CONTROLLER_NICKNAME,
-            currentUser: '',
-            isController: false,
-            phase: 'quiz', // 'quiz' | 'podium'
-            bank: '綜合常識',
-            mode: '經典搶分賽',
-            questionCount: 5,
-            questionIndex: 0,
-            paused: false,
-            volume: 80,
-            applauseUntil: 0,
-            fireworksUntil: 0,
-            players: [
-                { id: CONTROLLER_NICKNAME, name: '控制器 (26328803)', score: 0 },
-                { id: '小宇', name: '小宇', score: 20 },
-                { id: '晴晴', name: '晴晴', score: 30 }
-            ],
-            answeredThisQuestion: {}
-        };
+        function updateControllerBadge() {
+            const badge = document.getElementById('controller-status-badge');
+            if (!badge) return;
+            if (activeControllerConn && activeControllerConn.open) {
+                badge.innerText = `🎮 控制器已連線（${CONTROLLER_NICKNAME}）`;
+                badge.className = 'px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-teal-50 border-2 border-teal-400 text-teal-800';
+            } else {
+                badge.innerText = '🎮 控制器：尚未連線';
+                badge.className = 'px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-slate-100 border-2 border-slate-300 text-slate-700';
+            }
+        }
 
-        let applauseTimer = null;
-        let fireworksTimer = null;
-        let fireworksCountdownInterval = null;
-        let audioCtx = null;
-
-        function initQrCode() {
-            const box = document.getElementById('qrcode-box');
-            box.innerHTML = '';
-            const qrUrl = `${location.origin}${location.pathname}?role=controller&code=${CONTROLLER_NICKNAME}`;
-            new QRCode(box, {
-                text: qrUrl,
-                width: 156,
-                height: 156
+        function broadcastSetupStateToController() {
+            if (!activeControllerConn || !activeControllerConn.open) return;
+            activeControllerConn.send({
+                type: 'CONTROLLER_SYNC_SETUP',
+                catalog: catalogList,
+                selectedCategories: selectedCategoryLabels,
+                selectedBanks: selectedBankTags,
+                questionCount: questionCountTarget,
+                gameMode: gameMode,
+                screenPhase: hostScreenPhase,
+                isPaused: isGamePausedByController,
+                questionNumber: currentQuestionIndex + 1,
+                totalQuestions: quizDatabase.length,
+                bgmVolume: Number(document.getElementById('bgm-volume-slider')?.value ?? 60),
+                awardVolume: Number(document.getElementById('award-volume-slider')?.value ?? 60)
             });
         }
 
-        function connectRoomChannel(roomCode) {
-            if (roomChannel) {
-                roomChannel.close();
-            }
-            roomChannel = new BroadcastChannel(`omnipedia_room_${roomCode}`);
-            roomChannel.onmessage = (ev) => {
-                if (!ev.data || ev.data.type !== 'STATE_SYNC') return;
-                const incoming = ev.data.payload;
-                state = {
-                    ...state,
-                    ...incoming,
-                    // 保留本地登入身分與控制器判定
-                    currentUser: state.currentUser,
-                    isController: state.currentUser === CONTROLLER_NICKNAME
-                };
-                renderAll();
+        function normalizeCatalogItem(item) {
+            const rawLabels = Array.isArray(item.labels) ? item.labels : [];
+            const labels = [];
+            const seen = new Set();
+            rawLabels.forEach(l => {
+                const clean = String(l || '').trim();
+                if (clean && !seen.has(clean)) {
+                    seen.add(clean);
+                    labels.push(clean);
+                }
+            });
+            return {
+                sheetName: String(item.sheetName || '').trim(),
+                tag: String(item.tag || '').trim(),
+                count: Number(item.count || 0),
+                updatedAt: item.updatedAt ? String(item.updatedAt) : '',
+                labels: labels.length > 0 ? labels : ['未分類']
             };
         }
 
-        function broadcastState() {
-            if (!roomChannel) return;
-            const { currentUser, isController, ...shared } = state;
-            roomChannel.postMessage({ type: 'STATE_SYNC', payload: shared });
+        function sortCatalogByName(list) {
+            return [...list].sort((a, b) =>
+                String(a.tag || '').localeCompare(String(b.tag || ''), 'zh-Hant', {
+                    numeric: true,
+                    sensitivity: 'base'
+                })
+            );
         }
 
-        function handleLoginSubmit() {
-            const nick = document.getElementById('nickname-input').value.trim();
-            if (!nick) {
-                alert('請先輸入暱稱（控制器請輸入 26328803）！');
+        function getAllCategoryLabels(sourceList = catalogList) {
+            const counts = new Map();
+            sourceList.forEach(item => {
+                const itemLabels = Array.isArray(item.labels) && item.labels.length > 0 ? item.labels : ['未分類'];
+                itemLabels.forEach(lbl => {
+                    counts.set(lbl, (counts.get(lbl) || 0) + 1);
+                });
+            });
+            return Array.from(counts.entries())
+                .sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'zh-Hant', {
+                    numeric: true,
+                    sensitivity: 'base'
+                }))
+                .map(([name, bankCount]) => ({ name, bankCount }));
+        }
+
+        function getMatchedBanksBySelectedCategories(sourceList = catalogList, catList = selectedCategoryLabels) {
+            if (!catList.length) return [];
+            return sourceList.filter(item => {
+                const itemLabels = Array.isArray(item.labels) && item.labels.length > 0 ? item.labels : ['未分類'];
+                return itemLabels.some(lbl => catList.includes(lbl));
+            });
+        }
+
+        function getGasUrl() {
+            const saved = (localStorage.getItem(STORAGE_KEY_GAS_URL) || '').trim();
+            return saved || DEFAULT_GAS_URL;
+        }
+
+        function updateDbStatusBadge(msg, isOk = false) {
+            const badge = document.getElementById('db-status-badge');
+            if (!badge) return;
+            if (msg) {
+                badge.innerText = msg;
+                badge.className = isOk
+                    ? 'px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-emerald-50 border-2 border-emerald-400 text-emerald-800'
+                    : 'px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-amber-50 border-2 border-amber-400 text-amber-800';
                 return;
             }
-            const customRoom = document.getElementById('room-input').value.trim().toUpperCase();
-            state.roomCode = customRoom || 'QUIZ2026';
-            connectRoomChannel(state.roomCode);
+            badge.innerText = '🔗 已連線百科資料庫';
+            badge.className = 'px-3.5 py-1 rounded-full text-xs md:text-sm font-black bg-emerald-50 border-2 border-emerald-400 text-emerald-800';
+        }
 
-            state.currentUser = nick;
-            state.isController = (nick === CONTROLLER_NICKNAME);
+        function openApiConfigModal() {
+            document.getElementById('input-gas-url').value = getGasUrl();
+            document.getElementById('api-config-modal').classList.remove('hidden');
+        }
 
-            if (state.isController) {
-                state.controllerId = CONTROLLER_NICKNAME;
-            } else if (!state.players.some(p => p.id === nick)) {
-                state.players.push({ id: nick, name: nick, score: 0 });
+        function closeApiConfigModal() {
+            document.getElementById('api-config-modal').classList.add('hidden');
+        }
+
+        function saveApiConfigUrl() {
+            const val = document.getElementById('input-gas-url').value.trim() || DEFAULT_GAS_URL;
+            localStorage.setItem(STORAGE_KEY_GAS_URL, val);
+            closeApiConfigModal();
+            updateDbStatusBadge();
+            refreshCatalogFromSheet();
+        }
+
+        function setBgmVolume(percent, syncToController = false) {
+            const pct = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+            const vol = pct / 100;
+            const audio = document.getElementById('bgm-audio');
+            if (audio) {
+                audio.volume = vol;
+            }
+            const slider = document.getElementById('bgm-volume-slider');
+            if (slider && Number(slider.value) !== pct) slider.value = String(pct);
+
+            const label = document.getElementById('bgm-volume-label');
+            if (label) label.innerText = `${pct}%`;
+
+            const icon = document.getElementById('bgm-volume-icon');
+            if (icon) {
+                icon.className = vol === 0
+                    ? 'fa-solid fa-volume-xmark text-rose-500'
+                    : vol < 0.5
+                        ? 'fa-solid fa-volume-low text-teal-600'
+                        : 'fa-solid fa-volume-high text-teal-600';
             }
 
-            document.getElementById('login-screen').classList.add('hidden');
-            document.getElementById('stage-screen').classList.remove('hidden');
-            renderAll();
-            broadcastState();
-        }
-
-        function ensureController() {
-            if (!state.isController || state.currentUser !== CONTROLLER_NICKNAME) {
-                alert('只有暱稱 26328803 為唯一控制器，可執行此操作。');
-                return false;
+            if (syncToController && activeControllerConn && activeControllerConn.open) {
+                activeControllerConn.send({ type: 'SYNC_BGM_VOLUME', volume: pct });
             }
-            return true;
         }
 
-        function getActiveQuestions() {
-            const list = QUESTION_BANKS[state.bank] || QUESTION_BANKS['綜合常識'];
-            return list.slice(0, Math.min(state.questionCount, list.length));
-        }
-
-        function syncBankAndMode() {
-            if (!ensureController()) return;
-            state.bank = document.getElementById('ctrl-bank-select').value;
-            state.mode = document.getElementById('ctrl-mode-select').value;
-            state.questionCount = parseInt(document.getElementById('ctrl-count-select').value, 10) || 5;
-            state.questionIndex = 0;
-            state.answeredThisQuestion = {};
-            state.phase = 'quiz';
-            renderAll();
-            broadcastState();
-        }
-
-        function setPhase(nextPhase) {
-            if (!ensureController()) return;
-            state.phase = nextPhase === 'podium' ? 'podium' : 'quiz';
-            renderAll();
-            broadcastState();
-        }
-
-        function togglePauseGame() {
-            if (!ensureController()) return;
-            state.paused = !state.paused;
-            renderAll();
-            broadcastState();
-        }
-
-        function getLeaderPlayer() {
-            const sorted = [...state.players].sort((a, b) => b.score - a.score);
-            return sorted[0] || { id: '無', name: '無', score: 0 };
-        }
-
-        function triggerApplauseLeader() {
-            if (!ensureController()) return;
-            state.applauseUntil = Date.now() + 2000;
-            playApplauseSound();
-            renderAll();
-            broadcastState();
-        }
-
-        function syncVolume(val) {
-            const num = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
-            if (state.isController) {
-                state.volume = num;
-                broadcastState();
+        function startBgmAudio() {
+            const slider = document.getElementById('bgm-volume-slider');
+            setBgmVolume(slider ? slider.value : 60, true);
+            const audio = document.getElementById('bgm-audio');
+            if (audio) {
+                audio.currentTime = 0;
+                audio.play().catch(() => {});
             }
-            updateVolumeUi(num);
         }
 
-        function updateVolumeUi(val) {
-            document.getElementById('volume-readout').innerText = `🔊 ${val}%`;
-            const qSlider = document.getElementById('ctrl-volume-quiz');
-            const pSlider = document.getElementById('ctrl-volume-podium');
-            const qLabel = document.getElementById('ctrl-vol-val-quiz');
-            const pLabel = document.getElementById('ctrl-vol-val-podium');
-            if (qSlider) qSlider.value = val;
-            if (pSlider) pSlider.value = val;
-            if (qLabel) qLabel.innerText = `${val}%`;
-            if (pLabel) pLabel.innerText = `${val}%`;
+        function stopBgmAudio() {
+            const audio = document.getElementById('bgm-audio');
+            if (audio) {
+                audio.pause();
+            }
         }
 
-        function playToneSequence(freqs, durationSec = 0.14) {
-            if (state.volume <= 0) return;
+        async function refreshCatalogFromSheet(silent = false) {
+            const url = getGasUrl();
             try {
+                const res = await fetch(`${url}?action=catalog`);
+                const data = await res.json();
+                if (!data.ok) throw new Error(data.error || '讀取目錄失敗');
+                const rawList = Array.isArray(data.catalog) ? data.catalog.map(normalizeCatalogItem) : [];
+                catalogList = sortCatalogByName(rawList);
+                const validTags = new Set(catalogList.map(c => c.tag));
+                selectedBankTags = selectedBankTags.filter(t => validTags.has(t));
+                const validLabels = new Set(getAllCategoryLabels().map(c => c.name));
+                selectedCategoryLabels = selectedCategoryLabels.filter(l => validLabels.has(l));
+                updateDbStatusBadge(`📚 已連線目錄（${catalogList.length} 組題庫）`, true);
+                renderCategoryCards();
+                renderBankCards();
+                broadcastSetupStateToController();
+            } catch (err) {
+                if (!silent) {
+                    alert('讀取百科資料庫目錄失敗，暫時改用示範目錄：\n' + err.message);
+                }
+                catalogList = sortCatalogByName(DEMO_CATALOG.map(normalizeCatalogItem));
+                const validTags = new Set(catalogList.map(c => c.tag));
+                selectedBankTags = selectedBankTags.filter(t => validTags.has(t));
+                const validLabels = new Set(getAllCategoryLabels().map(c => c.name));
+                selectedCategoryLabels = selectedCategoryLabels.filter(l => validLabels.has(l));
+                updateDbStatusBadge('⚠️ 連線異常，使用示範目錄', false);
+                renderCategoryCards();
+                renderBankCards();
+                broadcastSetupStateToController();
+            }
+        }
+
+        function openSelectionScreen() {
+            hostScreenPhase = 'selection';
+            document.getElementById('view-lobby').classList.add('hidden');
+            document.getElementById('view-selection').classList.remove('hidden');
+            renderQuestionCountCards();
+            renderGameModeCards();
+            if (catalogList.length === 0) {
+                refreshCatalogFromSheet(true);
+            } else {
+                renderCategoryCards();
+                renderBankCards();
+            }
+            broadcastSetupStateToController();
+        }
+
+        function backToLobby() {
+            hostScreenPhase = 'lobby';
+            document.getElementById('view-selection').classList.add('hidden');
+            document.getElementById('view-lobby').classList.remove('hidden');
+            broadcastSetupStateToController();
+        }
+
+        function clearCategoryFilter() {
+            selectedCategoryLabels = [];
+            renderCategoryCards();
+            renderBankCards();
+            broadcastSetupStateToController();
+        }
+
+        function toggleCategoryCard(labelName) {
+            const clean = String(labelName || '').trim();
+            if (!clean) return;
+            if (selectedCategoryLabels.includes(clean)) {
+                selectedCategoryLabels = selectedCategoryLabels.filter(x => x !== clean);
+            } else {
+                selectedCategoryLabels = [...selectedCategoryLabels, clean];
+            }
+            renderCategoryCards();
+            renderBankCards();
+            broadcastSetupStateToController();
+        }
+
+        function renderCategoryCards() {
+            const grid = document.getElementById('category-cards-grid');
+            const filterLabelEl = document.getElementById('selected-category-filter-label');
+            const categories = getAllCategoryLabels();
+
+            if (filterLabelEl) {
+                filterLabelEl.innerText = selectedCategoryLabels.length > 0
+                    ? `（已選分類：${selectedCategoryLabels.join('、')}）`
+                    : '（尚未點選分類）';
+            }
+
+            if (!categories.length) {
+                grid.innerHTML = '<div class="col-span-full text-center text-slate-500 font-bold py-4">尚無分類標籤</div>';
+                return;
+            }
+
+            grid.innerHTML = '';
+            categories.forEach(cat => {
+                const isSelected = selectedCategoryLabels.includes(cat.name);
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = `choice-card p-3 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between gap-1 ${
+                    isSelected
+                        ? 'bg-blue-600 border-blue-900 text-white shadow-md'
+                        : 'bg-white border-slate-200 hover:border-blue-400 text-slate-800'
+                }`;
+                card.innerHTML = `
+                    <div class="font-black text-sm md:text-base truncate">${isSelected ? '✓ ' : '🏷️ '}${escapeHtml(cat.name)}</div>
+                    <div class="text-xs font-bold ${isSelected ? 'text-blue-100' : 'text-slate-500'}">${cat.bankCount} 個題庫</div>
+                `;
+                card.addEventListener('click', () => toggleCategoryCard(cat.name));
+                grid.appendChild(card);
+            });
+        }
+
+        function clearAllSelectedBanks() {
+            selectedBankTags = [];
+            renderBankCards();
+            broadcastSetupStateToController();
+        }
+
+        function toggleBankCardSelection(tagName) {
+            const clean = String(tagName || '').trim();
+            if (!clean) return;
+            if (selectedBankTags.includes(clean)) {
+                selectedBankTags = selectedBankTags.filter(t => t !== clean);
+            } else {
+                if (selectedBankTags.length >= MAX_BANK_SLOTS) {
+                    alert(`至多只能選擇 ${MAX_BANK_SLOTS} 個題庫！`);
+                    return;
+                }
+                selectedBankTags = [...selectedBankTags, clean];
+            }
+            renderBankCards();
+            broadcastSetupStateToController();
+        }
+
+        function renderBankCards() {
+            const grid = document.getElementById('tag-cards-grid');
+            grid.innerHTML = '';
+
+            if (selectedCategoryLabels.length === 0) {
+                grid.innerHTML = '<div class="col-span-full text-center text-slate-500 font-bold py-10">請先點選上方的「分類標籤卡片」，才會顯示該分類下的題庫名稱。</div>';
+                updateSelectedTagsSummary();
+                return;
+            }
+
+            const matchedBanks = getMatchedBanksBySelectedCategories();
+            if (matchedBanks.length === 0) {
+                grid.innerHTML = '<div class="col-span-full text-center text-slate-500 font-bold py-10">所選分類下目前沒有題庫，請點選其他分類標籤卡片。</div>';
+                updateSelectedTagsSummary();
+                return;
+            }
+
+            matchedBanks.forEach(item => {
+                const isSelected = selectedBankTags.includes(item.tag);
+                const lblText = item.labels && item.labels.length ? item.labels.join(' / ') : '未分類';
+
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = `choice-card p-3.5 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-between gap-1.5 ${
+                    isSelected
+                        ? 'bg-teal-600 border-teal-900 text-white shadow-md'
+                        : 'bg-white border-slate-200 hover:border-teal-400 text-slate-800'
+                }`;
+                card.innerHTML = `
+                    <div class="font-black text-base md:text-lg truncate">${isSelected ? '✓ ' : '📘 '}${escapeHtml(item.tag)}</div>
+                    <div class="flex items-center justify-between gap-2 text-xs font-bold ${isSelected ? 'text-teal-100' : 'text-slate-500'}">
+                        <span class="truncate">${escapeHtml(lblText)}</span>
+                        <span class="flex-shrink-0">${item.count ?? 0} 題</span>
+                    </div>
+                `;
+                card.addEventListener('click', () => toggleBankCardSelection(item.tag));
+                grid.appendChild(card);
+            });
+
+            updateSelectedTagsSummary();
+        }
+
+        function renderQuestionCountCards() {
+            const container = document.getElementById('question-count-cards');
+            if (!container) return;
+            container.innerHTML = '';
+
+            QUESTION_COUNT_OPTIONS.forEach(cnt => {
+                const active = questionCountTarget === cnt;
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = `choice-card py-3 px-2 rounded-2xl border-2 text-center cursor-pointer font-black text-base md:text-lg ${
+                    active
+                        ? 'bg-blue-600 border-blue-900 text-white shadow-md'
+                        : 'bg-white border-slate-200 hover:border-blue-400 text-slate-800'
+                }`;
+                card.innerText = `${cnt} 題`;
+                card.addEventListener('click', () => {
+                    questionCountTarget = cnt;
+                    renderQuestionCountCards();
+                    broadcastSetupStateToController();
+                });
+                container.appendChild(card);
+            });
+        }
+
+        function renderGameModeCards() {
+            const container = document.getElementById('game-mode-cards');
+            if (!container) return;
+            container.innerHTML = '';
+
+            GAME_MODE_OPTIONS.forEach(opt => {
+                const active = gameMode === opt.value;
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = `choice-card p-3 rounded-2xl border-2 text-left cursor-pointer flex flex-col justify-center ${
+                    active
+                        ? 'bg-teal-600 border-teal-900 text-white shadow-md'
+                        : 'bg-white border-slate-200 hover:border-teal-400 text-slate-800'
+                }`;
+                card.innerHTML = `
+                    <div class="font-black text-base md:text-lg">${escapeHtml(opt.title)}</div>
+                    <div class="text-xs font-bold ${active ? 'text-teal-100' : 'text-slate-500'}">${escapeHtml(opt.desc)}</div>
+                `;
+                card.addEventListener('click', () => {
+                    gameMode = opt.value;
+                    renderGameModeCards();
+                    broadcastSetupStateToController();
+                });
+                container.appendChild(card);
+            });
+        }
+
+        function getSelectedBankTags() {
+            return [...selectedBankTags].slice(0, MAX_BANK_SLOTS);
+        }
+
+        function updateSelectedTagsSummary() {
+            const tagsArr = getSelectedBankTags();
+            const totalQ = catalogList
+                .filter(c => tagsArr.includes(c.tag))
+                .reduce((sum, c) => sum + (Number(c.count) || 0), 0);
+            document.getElementById('selected-tags-summary').innerText =
+                `已選 ${tagsArr.length} / ${MAX_BANK_SLOTS} 個題庫（共 ${totalQ} 題）`;
+        }
+
+        async function fetchMergedQuestionsByTags(tagsArr) {
+            const url = getGasUrl();
+            const encoded = tagsArr.map(t => encodeURIComponent(t)).join(',');
+            const res = await fetch(`${url}?action=questions&tags=${encoded}`);
+            const data = await res.json();
+            if (!data.ok) throw new Error(data.error || '讀取題目失敗');
+            return Array.isArray(data.questions) ? data.questions : [];
+        }
+
+        function setHostPauseState(paused) {
+            isGamePausedByController = Boolean(paused);
+            const overlay = document.getElementById('host-pause-overlay');
+            if (overlay) {
+                overlay.classList.toggle('hidden', !isGamePausedByController);
+            }
+            if (activeControllerConn && activeControllerConn.open) {
+                activeControllerConn.send({ type: 'SYNC_PAUSE_STATE', paused: isGamePausedByController });
+            }
+        }
+
+        function triggerHostApplauseForLeader() {
+            const overlay = document.getElementById('host-applause-overlay');
+            const nameEl = document.getElementById('host-applause-leader-name');
+            const scoreEl = document.getElementById('host-applause-leader-score');
+            if (!overlay || !nameEl || !scoreEl) return;
+
+            const sorted = [...players].sort((a, b) => b.score - a.score);
+            const leader = sorted[0];
+
+            if (!leader) {
+                nameEl.innerText = '尚無參賽者';
+                scoreEl.innerText = '0 分';
+            } else if (gameMode === 'team') {
+                const redScore = players.filter(p => p.team === 'red').reduce((s, p) => s + p.score, 0);
+                const whiteScore = players.filter(p => p.team === 'white').reduce((s, p) => s + p.score, 0);
+                if (redScore > whiteScore) {
+                    nameEl.innerText = `🔴 紅旗隊（${leader.name}）`;
+                    scoreEl.innerText = `紅隊 ${redScore} 分 / 個人 ${leader.score} 分`;
+                } else if (whiteScore > redScore) {
+                    nameEl.innerText = `⚪ 白旗隊（${leader.name}）`;
+                    scoreEl.innerText = `白隊 ${whiteScore} 分 / 個人 ${leader.score} 分`;
+                } else {
+                    nameEl.innerText = leader.name;
+                    scoreEl.innerText = `${leader.score} 分`;
+                }
+            } else {
+                nameEl.innerText = leader.name;
+                scoreEl.innerText = `${leader.score} 分`;
+            }
+
+            overlay.classList.remove('hidden');
+            if (applauseTimeoutId) {
+                clearTimeout(applauseTimeoutId);
+            }
+            applauseTimeoutId = setTimeout(() => {
+                overlay.classList.add('hidden');
+                applauseTimeoutId = null;
+            }, 2000);
+        }
+
+        async function startSelectedGame() {
+            const tagsArr = getSelectedBankTags();
+            if (tagsArr.length < 1) {
+                return alert('最少需要選擇 1 個題庫才能開始遊戲！');
+            }
+            if (tagsArr.length > MAX_BANK_SLOTS) {
+                return alert(`至多只能選擇 ${MAX_BANK_SLOTS} 個題庫！`);
+            }
+
+            const btn = document.getElementById('btn-start-game');
+            btn.disabled = true;
+            btn.innerText = '⏳ 正在合併題庫並隨機抽題...';
+
+            try {
+                const mergedPool = await fetchMergedQuestionsByTags(tagsArr);
+                if (mergedPool.length === 0) {
+                    throw new Error('所選題庫分頁中沒有可用題目');
+                }
+
+                const shuffledPool = shuffleArray(mergedPool);
+                quizDatabase = shuffledPool.slice(0, Math.min(questionCountTarget, shuffledPool.length));
+
+                if (players.length === 0) {
+                    players.push(
+                        { id: 'ai_1', name: '🤖 智慧小幫手A', conn: null, team: null, isAI: true, aiAcc: 0.8, score: 0, streak: 0, answered: false, choice: null, answerOrder: 0 },
+                        { id: 'ai_2', name: '🤖 智慧小幫手B', conn: null, team: null, isAI: true, aiAcc: 0.65, score: 0, streak: 0, answered: false, choice: null, answerOrder: 0 }
+                    );
+                }
+
+                if (gameMode === 'team') {
+                    const shuffledPlayers = shuffleArray(players);
+                    shuffledPlayers.forEach((p, idx) => {
+                        p.team = idx % 2 === 0 ? 'red' : 'white';
+                    });
+                } else {
+                    players.forEach(p => p.team = null);
+                }
+
+                players.forEach(p => {
+                    p.score = 0;
+                    p.streak = 0;
+                    p.answered = false;
+                    p.choice = null;
+                    p.answerOrder = 0;
+                    if (p.conn) {
+                        p.conn.send({
+                            type: 'GAME_START',
+                            team: p.team,
+                            tagsLabel: tagsArr.join(' + ')
+                        });
+                    }
+                });
+
+                setHostPauseState(false);
+                startBgmAudio();
+
+                hostScreenPhase = 'gameplay';
+                document.getElementById('view-lobby').classList.add('hidden');
+                document.getElementById('view-selection').classList.add('hidden');
+                document.getElementById('main-header').classList.add('hidden');
+                document.getElementById('view-game').classList.remove('hidden');
+                document.getElementById('view-game').classList.add('grid');
+
+                const tagTitle = tagsArr.join(' + ');
+                document.getElementById('game-active-category-badge').innerText = `題庫：${tagTitle}`;
+                document.getElementById('splash-category-tag').innerText = `題庫：${tagTitle}`;
+
+                const teamBoard = document.getElementById('team-scoreboard');
+                if (gameMode === 'team') {
+                    teamBoard.classList.remove('hidden');
+                    teamBoard.classList.add('grid');
+                } else {
+                    teamBoard.classList.add('hidden');
+                    teamBoard.classList.remove('grid');
+                }
+
+                currentQuestionIndex = 0;
+                broadcastSetupStateToController();
+                startQuestionFlow(0);
+            } catch (err) {
+                alert('開賽失敗：' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = '🚀 開始遊戲（隨機打散出題）';
+            }
+        }
+
+        function startQuestionFlow(index) {
+            clearQuestionTimer();
+            isTransitioning = true;
+            timerStarted = false;
+
+            document.getElementById('splash-question-number').innerText = `第 ${index + 1} 題`;
+            document.getElementById('view-question-splash').classList.remove('hidden');
+            broadcastSetupStateToController();
+
+            setTimeout(() => {
+                document.getElementById('view-question-splash').classList.add('hidden');
+                loadQuestion(index);
+            }, 900);
+        }
+
+        function loadQuestion(index) {
+            isTransitioning = false;
+            timerStarted = false;
+            maxTime = 5;
+            answerSequenceCounter = 0;
+
+            const rawQ = quizDatabase[index];
+            const correctText = rawQ.options[rawQ.answer] ?? rawQ.options[0];
+            const shuffledOpts = shuffleArray(rawQ.options);
+            const newAnsIdx = shuffledOpts.indexOf(correctText);
+
+            quizDatabase[index] = {
+                question: rawQ.question,
+                options: shuffledOpts,
+                answer: newAnsIdx >= 0 ? newAnsIdx : 0
+            };
+
+            players.forEach(p => {
+                p.answered = false;
+                p.choice = null;
+                p.answerOrder = 0;
+                if (p.conn) {
+                    p.conn.send({ type: 'NEXT_QUESTION', questionNumber: index + 1 });
+                }
+            });
+
+            document.getElementById('question-number').innerText = `QUESTION ${String(index + 1).padStart(2, '0')}/${String(quizDatabase.length).padStart(2, '0')}`;
+            document.getElementById('question-text').innerText = quizDatabase[index].question;
+            document.getElementById('timer-text').innerText = `⏱️ 倒數 ${maxTime}s`;
+            document.getElementById('timer-bar').style.width = '100%';
+            document.getElementById('round-status-hint').innerText = '等待第一個答案送出...';
+
+            renderOptions(quizDatabase[index].options);
+            renderPlayersDashboard();
+            broadcastSetupStateToController();
+            scheduleAiAnswers(quizDatabase[index]);
+        }
+
+        function renderOptions(options) {
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            const labels = ['A', 'B', 'C', 'D'];
+            const boxColors = [
+                'bg-blue-50/90 border-blue-400 text-blue-950',
+                'bg-teal-50/90 border-teal-500 text-teal-950',
+                'bg-amber-50/90 border-amber-500 text-amber-950',
+                'bg-rose-50/90 border-rose-400 text-rose-950'
+            ];
+            const badgeColors = ['bg-blue-600', 'bg-teal-600', 'bg-amber-500', 'bg-rose-600'];
+
+            options.forEach((opt, i) => {
+                const div = document.createElement('div');
+                div.id = `option-item-${i}`;
+                div.className = `w-full p-4 md:p-5 rounded-2xl border-2 ${boxColors[i]} flex items-center gap-5 transition-all duration-300 shadow-md`;
+                div.innerHTML = `
+                    <span class="w-14 h-14 md:w-16 md:h-16 flex-shrink-0 flex items-center justify-center rounded-2xl ${badgeColors[i]} text-white font-black text-3xl md:text-4xl shadow">${labels[i]}</span>
+                    <span class="text-2xl md:text-4xl lg:text-5xl font-black text-left text-slate-900 leading-snug">${escapeHtml(opt)}</span>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function scheduleAiAnswers(qData) {
+            players.filter(p => p.isAI).forEach(ai => {
+                const delay = 1200 + Math.floor(Math.random() * 3200);
+                setTimeout(() => {
+                    if (isTransitioning || ai.answered) return;
+                    const isRight = Math.random() < (ai.aiAcc || 0.7);
+                    const choice = isRight ? qData.answer : [0, 1, 2, 3].filter(x => x !== qData.answer)[Math.floor(Math.random() * 3)];
+                    handleAnswerSubmission(ai.id, choice);
+                }, delay);
+            });
+        }
+
+        function handleAnswerSubmission(playerId, choice) {
+            const p = players.find(x => x.id === playerId);
+            if (!p || p.answered || isTransitioning) return;
+
+            p.answered = true;
+            p.choice = choice;
+            p.answerOrder = ++answerSequenceCounter;
+
+            if (!timerStarted) {
+                startFirstAnswerCountdown();
+            }
+
+            renderPlayersDashboard();
+
+            if (players.every(x => x.answered)) {
+                clearQuestionTimer();
+                evaluateQuestion();
+            }
+        }
+
+        function startFirstAnswerCountdown() {
+            timerStarted = true;
+            document.getElementById('round-status-hint').innerText = '已收到首答，5 秒倒數中！';
+            const startAt = Date.now();
+            const durationMs = maxTime * 1000;
+
+            timerInterval = setInterval(() => {
+                const elapsed = Date.now() - startAt;
+                const remain = Math.max(0, durationMs - elapsed);
+                const sec = Math.ceil(remain / 1000);
+                document.getElementById('timer-text').innerText = `⏱️ 倒數 ${sec}s`;
+                document.getElementById('timer-bar').style.width = `${(remain / durationMs) * 100}%`;
+
+                if (remain <= 0) {
+                    clearQuestionTimer();
+                    evaluateQuestion();
+                }
+            }, 100);
+        }
+
+        function clearQuestionTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function getCorrectRankBonusRate(correctRankIndex) {
+            const rankRates = [0.5, 0.4, 0.3, 0.2, 0.1];
+            return rankRates[correctRankIndex] ?? 0;
+        }
+
+        function evaluateQuestion() {
+            if (isTransitioning) return;
+            isTransitioning = true;
+
+            const qData = quizDatabase[currentQuestionIndex];
+            const correctIdx = qData.answer;
+
+            for (let i = 0; i < 4; i++) {
+                const el = document.getElementById(`option-item-${i}`);
+                if (!el) continue;
+                if (i === correctIdx) {
+                    el.classList.add('bg-emerald-100', 'border-emerald-600', 'border-4', 'scale-[1.01]');
+                } else {
+                    el.classList.add('opacity-30', 'grayscale');
+                }
+            }
+
+            const correctPlayersInOrder = players
+                .filter(p => p.answered && p.choice === correctIdx)
+                .sort((a, b) => a.answerOrder - b.answerOrder);
+
+            const rankBonusMap = new Map();
+            correctPlayersInOrder.forEach((p, idx) => {
+                const bonusRate = getCorrectRankBonusRate(idx);
+                const rankBonusScore = Math.round(BASE_SCORE * bonusRate);
+                rankBonusMap.set(p.id, rankBonusScore);
+            });
+
+            players.forEach(p => {
+                if (p.answered && p.choice === correctIdx) {
+                    p.streak = (p.streak || 0) + 1;
+                    const streakBonusRate = (p.streak - 1) * 0.1;
+                    const streakAndBaseScore = Math.round(BASE_SCORE + (BASE_SCORE * streakBonusRate));
+                    const rankBonusScore = rankBonusMap.get(p.id) || 0;
+                    p.score += (streakAndBaseScore + rankBonusScore);
+                } else {
+                    p.streak = 0;
+                }
+            });
+
+            renderPlayersDashboard();
+
+            setTimeout(() => {
+                currentQuestionIndex++;
+                if (currentQuestionIndex >= quizDatabase.length) {
+                    showFinalAwardScreen();
+                } else {
+                    startQuestionFlow(currentQuestionIndex);
+                }
+            }, 1500);
+        }
+
+        function renderPlayersDashboard() {
+            const listEl = document.getElementById('players-dashboard');
+            listEl.innerHTML = '';
+            document.getElementById('game-total-players-badge').innerText = `${players.length} 人`;
+
+            if (gameMode === 'team') {
+                const redScore = players.filter(p => p.team === 'red').reduce((s, p) => s + p.score, 0);
+                const whiteScore = players.filter(p => p.team === 'white').reduce((s, p) => s + p.score, 0);
+                document.getElementById('team-red-score-display').innerText = redScore;
+                document.getElementById('team-white-score-display').innerText = whiteScore;
+            }
+
+            const sorted = [...players].sort((a, b) => b.score - a.score);
+            sorted.forEach((p, idx) => {
+                const div = document.createElement('div');
+                const teamTag = gameMode === 'team' ? (p.team === 'red' ? '🔴 ' : '⚪ ') : '';
+                const streakText = p.streak >= 2 ? `🔥連勝${p.streak} (+${(p.streak - 1) * 10}%)` : (p.streak === 1 ? '🔥連勝1' : '');
+                div.className = `p-2.5 rounded-2xl border-2 flex items-center justify-between ${p.answered ? 'border-teal-500 bg-teal-50' : 'border-slate-200 bg-slate-50'}`;
+                div.innerHTML = `
+                    <div class="truncate max-w-[65%]">
+                        <div class="font-black text-slate-800 text-base md:text-lg truncate">#${idx + 1} ${teamTag}${escapeHtml(p.name)}</div>
+                        <div class="text-xs font-black text-amber-600">${streakText || '&nbsp;'}</div>
+                    </div>
+                    <div class="text-right flex-shrink-0">
+                        <div class="font-black text-teal-800 text-xl">${p.score}</div>
+                        <div class="text-xs font-bold ${p.answered ? 'text-teal-700' : 'text-slate-400'}">${p.answered ? '✓ 已作答' : '思考中'}</div>
+                    </div>
+                `;
+                listEl.appendChild(div);
+            });
+        }
+
+        function showFinalAwardScreen() {
+            setHostPauseState(false);
+            stopBgmAudio();
+            hostScreenPhase = 'result';
+            document.getElementById('view-game').classList.add('hidden');
+            document.getElementById('view-result').classList.remove('hidden');
+
+            const sorted = [...players].sort((a, b) => b.score - a.score);
+
+            if (gameMode === 'team') {
+                document.getElementById('result-solo-layout').classList.add('hidden');
+                const teamLayout = document.getElementById('result-team-layout');
+                teamLayout.classList.remove('hidden');
+
+                const redPlayers = players.filter(p => p.team === 'red');
+                const whitePlayers = players.filter(p => p.team === 'white');
+                const redScore = redPlayers.reduce((s, p) => s + p.score, 0);
+                const whiteScore = whitePlayers.reduce((s, p) => s + p.score, 0);
+
+                let winnerTitle = '';
+                let winnerScore = 0;
+                let winnerMembers = [];
+
+                if (redScore > whiteScore) {
+                    winnerTitle = '🔴 紅旗隊 獲得勝利！';
+                    winnerScore = redScore;
+                    winnerMembers = redPlayers;
+                } else if (whiteScore > redScore) {
+                    winnerTitle = '⚪ 白旗隊 獲得勝利！';
+                    winnerScore = whiteScore;
+                    winnerMembers = whitePlayers;
+                } else {
+                    winnerTitle = '🤝 紅白雙隊平手！';
+                    winnerScore = redScore;
+                    winnerMembers = players;
+                }
+
+                const memberBadges = winnerMembers
+                    .sort((a, b) => b.score - a.score)
+                    .map(m => `<span class="px-4 py-2 rounded-2xl bg-amber-50 border-2 border-amber-300 font-black text-lg text-slate-800">${escapeHtml(m.name)}（${m.score} 分）</span>`)
+                    .join('');
+
+                document.getElementById('team-champion-content').innerHTML = `
+                    <div class="text-6xl">🏆</div>
+                    <h3 class="text-3xl md:text-5xl font-black text-amber-800">${winnerTitle}</h3>
+                    <div class="text-3xl font-black text-teal-800">得勝團體總分：${winnerScore} 分</div>
+                    <div class="pt-2">
+                        <div class="text-sm font-black text-slate-500 mb-2">參賽者</div>
+                        <div class="flex flex-wrap justify-center gap-2.5">${memberBadges}</div>
+                    </div>
+                `;
+
+                players.forEach(p => {
+                    if (p.conn) {
+                        const isWinner = (redScore > whiteScore && p.team === 'red') || (whiteScore > redScore && p.team === 'white') || (redScore === whiteScore);
+                        p.conn.send({
+                            type: 'FINAL_RESULT',
+                            mode: 'team',
+                            winnerTitle: winnerTitle,
+                            winnerScore: winnerScore,
+                            userScore: p.score,
+                            isWinner: isWinner
+                        });
+                    }
+                });
+            } else {
+                document.getElementById('result-team-layout').classList.add('hidden');
+                document.getElementById('result-solo-layout').classList.remove('hidden');
+
+                const top3 = sorted.slice(0, 3);
+                const others = sorted.slice(3);
+                const medals = ['🥇 第一名', '🥈 第二名', '🥉 第三名'];
+
+                const top3Container = document.getElementById('top3-container');
+                top3Container.innerHTML = '';
+                top3.forEach((p, idx) => {
+                    const card = document.createElement('div');
+                    card.className = `w-full max-w-md p-4 rounded-2xl border-2 flex items-center justify-between ${idx === 0 ? 'bg-amber-50 border-amber-400 scale-[1.02]' : 'bg-slate-50 border-slate-300'}`;
+                    card.innerHTML = `
+                        <div class="text-left">
+                            <div class="text-xs font-black text-amber-800">${medals[idx]}</div>
+                            <div class="text-2xl font-black text-slate-900">${escapeHtml(p.name)}</div>
+                        </div>
+                        <div class="text-2xl font-black text-teal-800">${p.score} 分</div>
+                    `;
+                    top3Container.appendChild(card);
+                });
+
+                const half = Math.ceil(others.length / 2);
+                const leftOthers = others.slice(0, half);
+                const rightOthers = others.slice(half);
+
+                document.getElementById('result-left-count').innerText = `${leftOthers.length} 人`;
+                document.getElementById('result-right-count').innerText = `${rightOthers.length} 人`;
+                renderOtherRanks('result-left-list', leftOthers, 4);
+                renderOtherRanks('result-right-list', rightOthers, 4 + half);
+
+                players.forEach(p => {
+                    if (p.conn) {
+                        const rank = sorted.findIndex(x => x.id === p.id) + 1;
+                        p.conn.send({
+                            type: 'FINAL_RESULT',
+                            mode: 'solo',
+                            rank: rank,
+                            score: p.score,
+                            totalPlayers: sorted.length
+                        });
+                    }
+                });
+            }
+
+            broadcastSetupStateToController();
+            confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+            AwardCelebration.start();
+        }
+
+        function resetHostToLobbyForNewGame() {
+            clearQuestionTimer();
+            if (applauseTimeoutId) {
+                clearTimeout(applauseTimeoutId);
+                applauseTimeoutId = null;
+            }
+            AwardCelebration.stop();
+            stopBgmAudio();
+            setHostPauseState(false);
+
+            isTransitioning = false;
+            timerStarted = false;
+            currentQuestionIndex = 0;
+            quizDatabase = [];
+            hostScreenPhase = 'lobby';
+
+            players.forEach(p => {
+                p.team = null;
+                p.score = 0;
+                p.streak = 0;
+                p.answered = false;
+                p.choice = null;
+                p.answerOrder = 0;
+                if (p.conn && p.conn !== activeControllerConn) {
+                    p.conn.send({ type: 'RESET_TO_LOBBY' });
+                }
+            });
+
+            document.getElementById('host-applause-overlay').classList.add('hidden');
+            document.getElementById('view-result').classList.add('hidden');
+            document.getElementById('view-game').classList.add('hidden');
+            document.getElementById('view-game').classList.remove('grid');
+            document.getElementById('view-selection').classList.add('hidden');
+            document.getElementById('main-header').classList.remove('hidden');
+            document.getElementById('view-lobby').classList.remove('hidden');
+
+            renderLobbyPlayers();
+            renderPlayersDashboard();
+            broadcastSetupStateToController();
+        }
+
+        function renderOtherRanks(elId, list, startRank) {
+            const container = document.getElementById(elId);
+            container.innerHTML = '';
+            list.forEach((p, i) => {
+                const row = document.createElement('div');
+                row.className = 'p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-sm font-black';
+                row.innerHTML = `
+                    <span class="truncate text-slate-800">#${startRank + i} ${escapeHtml(p.name)}</span>
+                    <span class="text-teal-800 flex-shrink-0 ml-2">${p.score} 分</span>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        const AwardCelebration = (() => {
+            const FADE_AFTER_MS = 15000;
+            const FADE_STEP_MS = 1000;
+            const FADE_STEP_RATIO = 0.10;
+
+            let audioEl = null;
+            let audioCtx = null;
+            let analyser = null;
+            let freqData = null;
+            let mediaSourceConnected = false;
+
+            let rafId = null;
+            let fadeStartTimer = null;
+            let fadeIntervalId = null;
+            let lastBurstAt = 0;
+            let isRunning = false;
+            let particles = [];
+            let resizeHandler = null;
+            let currentMultiplier = 1.0;
+
+            function getBaseVolume() {
+                const slider = document.getElementById('award-volume-slider');
+                const raw = slider ? parseFloat(slider.value) / 100 : 0.6;
+                if (Number.isNaN(raw)) return 0.6;
+                return Math.max(0, Math.min(1.0, raw));
+            }
+
+            function syncVolumeUi(percentValue) {
+                const pct = Math.max(0, Math.min(100, Math.round(Number(percentValue) || 0)));
+                const slider = document.getElementById('award-volume-slider');
+                if (slider && Number(slider.value) !== pct) {
+                    slider.value = String(pct);
+                }
+                const label = document.getElementById('award-volume-label');
+                if (label) label.innerText = `${pct}%`;
+
+                const icon = document.getElementById('award-volume-icon');
+                if (icon) {
+                    icon.className = pct === 0
+                        ? 'fa-solid fa-volume-xmark text-rose-500'
+                        : pct < 50
+                            ? 'fa-solid fa-volume-low text-amber-600'
+                            : 'fa-solid fa-volume-high text-amber-600';
+                }
+            }
+
+            function applyEffectiveVolume() {
+                const baseVol = getBaseVolume();
+                const effective = Math.max(0, Math.min(1, baseVol * currentMultiplier));
+                if (audioEl) {
+                    audioEl.volume = effective;
+                }
+                syncVolumeUi(Math.round(effective * 100));
+            }
+
+            function setVolume(percent, syncToController = false) {
+                const pct = Math.max(0, Math.min(100, Number(percent) || 0));
+                syncVolumeUi(pct);
+                if (audioEl) {
+                    audioEl.volume = Math.max(0, Math.min(1, (pct / 100) * currentMultiplier));
+                }
+                if (syncToController && activeControllerConn && activeControllerConn.open) {
+                    activeControllerConn.send({ type: 'SYNC_AWARD_VOLUME', volume: pct });
+                }
+            }
+
+            function setupAudioAnalyser() {
+                audioEl = document.getElementById('award-audio');
+                if (!audioEl) return null;
+                if (!audioEl.getAttribute('src')) {
+                    audioEl.src = AWARD_AUDIO_FILE;
+                }
+
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return null;
+
                 if (!audioCtx) {
-                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
                     audioCtx = new AudioContextClass();
                 }
-                const gainLevel = (state.volume / 100) * 0.18;
-                freqs.forEach((f, idx) => {
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-                    osc.type = 'triangle';
-                    osc.frequency.value = f;
-                    const startAt = audioCtx.currentTime + idx * durationSec;
-                    gain.gain.setValueAtTime(gainLevel, startAt);
-                    gain.gain.exponentialRampToValueAtTime(0.001, startAt + durationSec);
-                    osc.connect(gain);
-                    gain.connect(audioCtx.destination);
-                    osc.start(startAt);
-                    osc.stop(startAt + durationSec);
-                });
-            } catch (_) {}
-        }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
 
-        function playApplauseSound() {
-            playToneSequence([523.25, 659.25, 783.99, 1046.5], 0.12);
-        }
+                if (!analyser) {
+                    analyser = audioCtx.createAnalyser();
+                    analyser.fftSize = 256;
+                    analyser.smoothingTimeConstant = 0.72;
+                    freqData = new Uint8Array(analyser.frequencyBinCount);
+                }
 
-        function playFireworkSound() {
-            playToneSequence([440, 587.33, 783.99, 880, 1174.66], 0.15);
-        }
-
-        function triggerFireworksAndSound() {
-            if (!ensureController()) return;
-            state.phase = 'podium';
-            state.fireworksUntil = Date.now() + 15000;
-            playFireworkSound();
-            renderAll();
-            broadcastState();
-        }
-
-        function spawnFireworkBurst() {
-            const layer = document.getElementById('fireworks-layer');
-            if (!layer) return;
-            const cx = 15 + Math.random() * 70;
-            const cy = 15 + Math.random() * 55;
-            const colors = ['#fbbf24', '#f43f5e', '#38bdf8', '#34d399', '#c084fc'];
-            for (let i = 0; i < 18; i++) {
-                const angle = (Math.PI * 2 * i) / 18;
-                const dist = 55 + Math.random() * 85;
-                const tx = `${Math.cos(angle) * dist}px`;
-                const ty = `${Math.sin(angle) * dist}px`;
-                const p = document.createElement('span');
-                p.className = 'firework-particle';
-                p.style.left = `${cx}%`;
-                p.style.top = `${cy}%`;
-                p.style.backgroundColor = colors[i % colors.length];
-                p.style.setProperty('--tx', tx);
-                p.style.setProperty('--ty', ty);
-                layer.appendChild(p);
-                setTimeout(() => p.remove(), 1250);
-            }
-        }
-
-        function restartNewGame() {
-            if (!ensureController()) return;
-            state.phase = 'quiz';
-            state.questionIndex = 0;
-            state.paused = false;
-            state.applauseUntil = 0;
-            state.fireworksUntil = 0;
-            state.answeredThisQuestion = {};
-            state.players = [
-                { id: CONTROLLER_NICKNAME, name: `控制器 (${CONTROLLER_NICKNAME})`, score: 0 }
-            ];
-            state.currentUser = '';
-            state.isController = false;
-            broadcastState();
-
-            document.getElementById('nickname-input').value = '';
-            document.getElementById('stage-screen').classList.add('hidden');
-            document.getElementById('login-screen').classList.remove('hidden');
-            document.getElementById('role-badge').innerText = '未登入';
-        }
-
-        function submitAnswer(optIdx) {
-            // 暫停過程中仍可作答
-            const questions = getActiveQuestions();
-            const q = questions[state.questionIndex];
-            if (!q) return;
-
-            const actor = state.currentUser || '觀眾';
-            if (!state.players.some(p => p.id === actor)) {
-                state.players.push({ id: actor, name: actor, score: 0 });
+                if (!mediaSourceConnected) {
+                    try {
+                        const source = audioCtx.createMediaElementSource(audioEl);
+                        source.connect(analyser);
+                        analyser.connect(audioCtx.destination);
+                        mediaSourceConnected = true;
+                    } catch (_) {}
+                }
+                return analyser;
             }
 
-            const key = `${state.questionIndex}_${actor}`;
-            if (state.answeredThisQuestion[key]) return;
-            state.answeredThisQuestion[key] = optIdx;
-
-            const player = state.players.find(p => p.id === actor);
-            const isCorrect = (optIdx === q.ans);
-            if (player && isCorrect) {
-                player.score += 10;
+            function getAudioEnergy() {
+                if (!analyser || !freqData || !audioEl || audioEl.paused) {
+                    const t = performance.now() * 0.006;
+                    return 0.35 + Math.max(0, Math.sin(t)) * 0.45;
+                }
+                analyser.getByteFrequencyData(freqData);
+                let sum = 0;
+                const count = Math.min(freqData.length, 64);
+                for (let i = 0; i < count; i++) {
+                    sum += freqData[i];
+                }
+                return Math.min(1, (sum / (count * 255)) * 1.65);
             }
 
-            document.getElementById('stage-feedback-text').innerText = isCorrect
-                ? `✅ ${actor} 作答正確（+10 分）`
-                : `❌ ${actor} 作答完成，正確答案為 ${['A', 'B', 'C', 'D'][q.ans]}`;
+            function spawnFireworkBurst(width, height, energy = 0.6) {
+                const colors = ['#ff4757', '#ffa502', '#2ed573', '#1e90ff', '#ff6b81', '#eccc68', '#70a1ff', '#ffffff'];
+                const cx = width * (0.12 + Math.random() * 0.76);
+                const cy = height * (0.12 + Math.random() * 0.46);
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const count = Math.round(36 + energy * 48);
+                const speedScale = 0.75 + energy * 1.15;
 
-            renderScoreboard();
-            broadcastState();
-        }
-
-        function advanceQuestion() {
-            if (!ensureController()) return;
-            const questions = getActiveQuestions();
-            if (state.questionIndex + 1 < questions.length) {
-                state.questionIndex += 1;
-                document.getElementById('stage-feedback-text').innerText = '';
-                state.phase = 'quiz';
-            } else {
-                state.phase = 'podium';
-            }
-            renderAll();
-            broadcastState();
-        }
-
-        function renderScoreboard() {
-            const strip = document.getElementById('scoreboard-strip');
-            const sorted = [...state.players].sort((a, b) => b.score - a.score);
-            strip.innerHTML = sorted.map((p, idx) => `
-                <div class="px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700 text-xs font-black flex items-center gap-1.5">
-                    <span class="text-amber-300">#${idx + 1}</span>
-                    <span>${escapeHtml(p.id)}</span>
-                    <span class="text-teal-300">${p.score}分</span>
-                </div>
-            `).join('');
-        }
-
-        function renderAll() {
-            document.getElementById('room-code-label').innerText = `房間：${state.roomCode}`;
-            document.getElementById('role-badge').innerText = state.isController
-                ? `唯一控制器 (${CONTROLLER_NICKNAME})`
-                : `玩家／大螢幕 (${state.currentUser || '訪客'})`;
-
-            document.getElementById('controller-deck').classList.toggle('hidden', !state.isController);
-            document.getElementById('ctrl-quiz-buttons').classList.toggle('hidden', state.phase !== 'quiz');
-            document.getElementById('ctrl-podium-buttons').classList.toggle('hidden', state.phase !== 'podium');
-
-            document.getElementById('ctrl-bank-select').value = state.bank;
-            document.getElementById('ctrl-mode-select').value = state.mode;
-            document.getElementById('ctrl-count-select').value = String(state.questionCount);
-
-            document.getElementById('stage-bank-label').innerText = state.bank;
-            document.getElementById('stage-mode-label').innerText = state.mode;
-            updateVolumeUi(state.volume);
-
-            const pauseBtn = document.getElementById('btn-toggle-pause');
-            if (pauseBtn) {
-                pauseBtn.innerText = state.paused ? '▶️ 解除暫停' : '⏸️ 暫停';
-            }
-            document.getElementById('pause-overlay').classList.toggle('hidden', !state.paused);
-
-            const questions = getActiveQuestions();
-            document.getElementById('stage-progress-label').innerText =
-                `${Math.min(state.questionIndex + 1, questions.length)} / ${questions.length}`;
-
-            const isPodium = state.phase === 'podium';
-            document.getElementById('stage-quiz-view').classList.toggle('hidden', isPodium);
-            document.getElementById('stage-podium-view').classList.toggle('hidden', !isPodium);
-
-            if (!isPodium) {
-                const q = questions[state.questionIndex] || questions[0];
-                document.getElementById('stage-question-text').innerText = q ? q.q : '無題目';
-                const grid = document.getElementById('stage-options-grid');
-                const letters = ['A', 'B', 'C', 'D'];
-                grid.innerHTML = (q ? q.opts : []).map((optText, idx) => `
-                    <button onclick="submitAnswer(${idx})"
-                        class="p-4 rounded-2xl bg-slate-900/90 hover:bg-blue-950/90 border-2 border-slate-700 hover:border-blue-400 text-left font-bold text-sm md:text-base transition cursor-pointer">
-                        <span class="font-black text-amber-300 mr-2">${letters[idx]}.</span>${escapeHtml(optText)}
-                    </button>
-                `).join('');
-            } else {
-                const sorted = [...state.players].sort((a, b) => b.score - a.score);
-                document.getElementById('podium-ranking-list').innerHTML = sorted.map((p, idx) => `
-                    <div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-slate-900/85 border border-amber-400/30 font-black">
-                        <span>第 ${idx + 1} 名：${escapeHtml(p.id)}</span>
-                        <span class="text-amber-300">${p.score} 分</span>
-                    </div>
-                `).join('');
+                for (let i = 0; i < count; i++) {
+                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.22;
+                    const speed = (2.0 + Math.random() * 4.8) * speedScale;
+                    particles.push({
+                        x: cx,
+                        y: cy,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        alpha: 1,
+                        decay: 0.011 + Math.random() * 0.012,
+                        radius: 2.0 + energy * 2.2 + Math.random() * 1.6,
+                        color
+                    });
+                }
             }
 
-            // 鼓掌第一名半透明 ID 訊息框（持續 2 秒）
-            clearTimeout(applauseTimer);
-            const now = Date.now();
-            if (state.applauseUntil > now) {
-                const leader = getLeaderPlayer();
-                document.getElementById('applause-leader-id').innerText = leader.id;
-                document.getElementById('applause-leader-score').innerText = `${leader.score} 分`;
-                document.getElementById('applause-overlay').classList.remove('hidden');
-                applauseTimer = setTimeout(() => {
-                    state.applauseUntil = 0;
-                    document.getElementById('applause-overlay').classList.add('hidden');
-                }, state.applauseUntil - Date.now());
-            } else {
-                document.getElementById('applause-overlay').classList.add('hidden');
+            function startVolumeFadeAfter15Sec() {
+                currentMultiplier = 1.0;
+
+                fadeStartTimer = setTimeout(() => {
+                    if (!isRunning || !audioEl) return;
+                    fadeIntervalId = setInterval(() => {
+                        if (!isRunning || !audioEl) {
+                            clearInterval(fadeIntervalId);
+                            return;
+                        }
+                        currentMultiplier = Math.max(0, Number((currentMultiplier - FADE_STEP_RATIO).toFixed(4)));
+                        applyEffectiveVolume();
+
+                        if (currentMultiplier <= 0) {
+                            clearInterval(fadeIntervalId);
+                            fadeIntervalId = null;
+                            stop();
+                        }
+                    }, FADE_STEP_MS);
+                }, FADE_AFTER_MS);
             }
 
-            // 煙火與音效（播放 15 秒）
-            clearTimeout(fireworksTimer);
-            clearInterval(fireworksCountdownInterval);
-            if (state.fireworksUntil > now) {
-                spawnFireworkBurst();
-                fireworksCountdownInterval = setInterval(() => {
-                    const rem = Math.max(0, Math.ceil((state.fireworksUntil - Date.now()) / 1000));
-                    document.getElementById('fireworks-timer-badge').innerText =
-                        rem > 0 ? `🎆 煙火與音效播放中（剩餘 ${rem} 秒）` : '';
-                    if (rem > 0 && rem % 2 === 0) {
-                        spawnFireworkBurst();
+            function start() {
+                stop();
+                isRunning = true;
+                currentMultiplier = 1.0;
+
+                setupAudioAnalyser();
+                applyEffectiveVolume();
+
+                if (audioEl) {
+                    audioEl.currentTime = 0;
+                    audioEl.play().catch(() => {});
+                }
+
+                startVolumeFadeAfter15Sec();
+
+                const canvas = document.getElementById('awardFireworksCanvas');
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+
+                resizeHandler = () => {
+                    canvas.width = window.innerWidth;
+                    canvas.height = window.innerHeight;
+                };
+                resizeHandler();
+                window.addEventListener('resize', resizeHandler);
+
+                canvas.classList.remove('hidden');
+                particles = [];
+                spawnFireworkBurst(canvas.width, canvas.height, 0.85);
+                lastBurstAt = performance.now();
+
+                const render = (now) => {
+                    if (!isRunning) return;
+
+                    ctx.globalCompositeOperation = 'destination-out';
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    const energy = getAudioEnergy();
+                    const burstInterval = Math.max(160, 680 - energy * 480);
+                    if (now - lastBurstAt >= burstInterval) {
+                        const bursts = energy > 0.68 ? 2 : 1;
+                        for (let b = 0; b < bursts; b++) {
+                            spawnFireworkBurst(canvas.width, canvas.height, energy);
+                        }
+                        lastBurstAt = now;
                     }
-                }, 500);
-                fireworksTimer = setTimeout(() => {
-                    state.fireworksUntil = 0;
-                    clearInterval(fireworksCountdownInterval);
-                    document.getElementById('fireworks-timer-badge').innerText = '';
-                }, state.fireworksUntil - Date.now());
-            } else {
-                document.getElementById('fireworks-timer-badge').innerText = '';
+
+                    ctx.globalCompositeOperation = 'lighter';
+                    particles = particles.filter(p => p.alpha > 0.02);
+
+                    particles.forEach(p => {
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.vy += 0.055;
+                        p.vx *= 0.985;
+                        p.alpha -= p.decay;
+
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, p.alpha);
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                        ctx.fillStyle = p.color;
+                        ctx.fill();
+                        ctx.restore();
+                    });
+
+                    rafId = requestAnimationFrame(render);
+                };
+
+                rafId = requestAnimationFrame(render);
             }
 
-            renderScoreboard();
+            function stop() {
+                isRunning = false;
+                currentMultiplier = 1.0;
+                if (fadeStartTimer) {
+                    clearTimeout(fadeStartTimer);
+                    fadeStartTimer = null;
+                }
+                if (fadeIntervalId) {
+                    clearInterval(fadeIntervalId);
+                    fadeIntervalId = null;
+                }
+                if (rafId) {
+                    cancelAnimationFrame(rafId);
+                    rafId = null;
+                }
+                if (resizeHandler) {
+                    window.removeEventListener('resize', resizeHandler);
+                    resizeHandler = null;
+                }
+                if (audioEl) {
+                    audioEl.pause();
+                }
+                const canvas = document.getElementById('awardFireworksCanvas');
+                if (canvas) {
+                    const ctx = canvas.getContext('2d');
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    canvas.classList.add('hidden');
+                }
+            }
+
+            return { start, stop, setVolume };
+        })();
+
+        function handleControllerMessage(conn, data) {
+            if (data.type === 'CTRL_REQUEST_SYNC') {
+                broadcastSetupStateToController();
+            } else if (data.type === 'CTRL_TOGGLE_CATEGORY') {
+                if (hostScreenPhase === 'lobby') openSelectionScreen();
+                toggleCategoryCard(data.category);
+            } else if (data.type === 'CTRL_CLEAR_CATEGORIES') {
+                if (hostScreenPhase === 'lobby') openSelectionScreen();
+                clearCategoryFilter();
+            } else if (data.type === 'CTRL_TOGGLE_BANK') {
+                if (hostScreenPhase === 'lobby') openSelectionScreen();
+                toggleBankCardSelection(data.bankTag);
+            } else if (data.type === 'CTRL_CLEAR_BANKS') {
+                if (hostScreenPhase === 'lobby') openSelectionScreen();
+                clearAllSelectedBanks();
+            } else if (data.type === 'CTRL_REFRESH_CATALOG') {
+                refreshCatalogFromSheet();
+            } else if (data.type === 'CTRL_SET_QUESTION_COUNT') {
+                if (hostScreenPhase === 'lobby') openSelectionScreen();
+                const cnt = Number(data.count);
+                if (QUESTION_COUNT_OPTIONS.includes(cnt)) {
+                    questionCountTarget = cnt;
+                    renderQuestionCountCards();
+                    broadcastSetupStateToController();
+                }
+            } else if (data.type === 'CTRL_SET_GAME_MODE') {
+                if (hostScreenPhase === 'lobby') openSelectionScreen();
+                if (data.mode === 'solo' || data.mode === 'team') {
+                    gameMode = data.mode;
+                    renderGameModeCards();
+                    broadcastSetupStateToController();
+                }
+            } else if (data.type === 'CTRL_START_GAME') {
+                startSelectedGame();
+            } else if (data.type === 'CTRL_TOGGLE_PAUSE') {
+                setHostPauseState(!isGamePausedByController);
+            } else if (data.type === 'CTRL_APPLAUSE') {
+                triggerHostApplauseForLeader();
+            } else if (data.type === 'CTRL_SET_BGM_VOLUME') {
+                setBgmVolume(data.volume, true);
+            } else if (data.type === 'CTRL_TRIGGER_AWARD') {
+                AwardCelebration.start();
+            } else if (data.type === 'CTRL_SET_AWARD_VOLUME') {
+                AwardCelebration.setVolume(data.volume, true);
+            } else if (data.type === 'CTRL_RESTART_GAME') {
+                resetHostToLobbyForNewGame();
+            }
+        }
+
+        function initHostPeer() {
+            peer = new Peer();
+            peer.on('open', (id) => {
+                const joinUrl = `${window.location.href.split('?')[0]}?host=${id}`;
+                document.getElementById('join-url-preview').innerText = joinUrl;
+                document.getElementById('qrcode').innerHTML = '';
+                new QRCode(document.getElementById('qrcode'), {
+                    text: joinUrl,
+                    width: 480,
+                    height: 480
+                });
+            });
+
+            peer.on('connection', (conn) => {
+                conn.on('open', () => {
+                    conn.on('data', (data) => {
+                        if (data.type === 'JOIN') {
+                            const cleanName = String(data.name || '').trim();
+                            if (cleanName === CONTROLLER_NICKNAME) {
+                                if (activeControllerConn && activeControllerConn.open && activeControllerPeerId !== data.playerId) {
+                                    conn.send({ type: 'CONTROLLER_REJECTED', reason: '已有唯一控制器連線中' });
+                                    return;
+                                }
+                                activeControllerConn = conn;
+                                activeControllerPeerId = data.playerId;
+                                updateControllerBadge();
+                                conn.send({ type: 'CONTROLLER_ACCEPTED' });
+                                broadcastSetupStateToController();
+                                return;
+                            }
+
+                            if (!players.some(p => p.id === data.playerId)) {
+                                players.push({
+                                    id: data.playerId,
+                                    name: cleanName,
+                                    conn: conn,
+                                    team: null,
+                                    isAI: false,
+                                    score: 0,
+                                    streak: 0,
+                                    answered: false,
+                                    choice: null,
+                                    answerOrder: 0
+                                });
+                                renderLobbyPlayers();
+                            }
+                        } else if (data.type === 'SUBMIT_ANSWER') {
+                            handleAnswerSubmission(data.playerId, data.choice);
+                        } else if (String(data.type || '').startsWith('CTRL_')) {
+                            if (conn === activeControllerConn) {
+                                handleControllerMessage(conn, data);
+                            }
+                        }
+                    });
+
+                    conn.on('close', () => {
+                        if (conn === activeControllerConn) {
+                            activeControllerConn = null;
+                            activeControllerPeerId = null;
+                            updateControllerBadge();
+                        }
+                        players = players.filter(p => p.conn !== conn);
+                        renderLobbyPlayers();
+                    });
+                });
+            });
+        }
+
+        function renderLobbyPlayers() {
+            const box = document.getElementById('player-list-lobby');
+            document.getElementById('player-count-badge').innerText = `${players.length} 人`;
+            if (players.length === 0) {
+                box.innerHTML = '<div class="col-span-full text-slate-500 bg-slate-50 text-center py-6 font-bold border-2 border-dashed border-slate-300 rounded-2xl text-base">尚未有玩家連線，請使用手機或平板掃碼加入...</div>';
+                return;
+            }
+            box.innerHTML = '';
+            players.forEach(p => {
+                const item = document.createElement('div');
+                item.className = 'flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-300 text-sm font-black text-slate-800 truncate';
+                item.innerHTML = `<span>📱</span><span class="truncate">${escapeHtml(p.name)}</span>`;
+                box.appendChild(item);
+            });
+        }
+
+        // 手機控制器同步狀態
+        let ctrlCatalog = [];
+        let ctrlSelectedCategories = [];
+        let ctrlSelectedBanks = [];
+        let ctrlQuestionCount = 10;
+        let ctrlGameMode = 'solo';
+        let ctrlIsPaused = false;
+
+        function renderControllerUI(syncPayload) {
+            if (syncPayload) {
+                ctrlCatalog = Array.isArray(syncPayload.catalog) ? syncPayload.catalog : ctrlCatalog;
+                ctrlSelectedCategories = Array.isArray(syncPayload.selectedCategories) ? syncPayload.selectedCategories : ctrlSelectedCategories;
+                ctrlSelectedBanks = Array.isArray(syncPayload.selectedBanks) ? syncPayload.selectedBanks : ctrlSelectedBanks;
+                ctrlQuestionCount = Number(syncPayload.questionCount) || ctrlQuestionCount;
+                ctrlGameMode = syncPayload.gameMode || ctrlGameMode;
+                if (typeof syncPayload.isPaused === 'boolean') {
+                    ctrlIsPaused = syncPayload.isPaused;
+                }
+                if (typeof syncPayload.bgmVolume === 'number') {
+                    const s = document.getElementById('ctrl-bgm-vol-slider');
+                    const l = document.getElementById('ctrl-bgm-vol-label');
+                    if (s) s.value = String(syncPayload.bgmVolume);
+                    if (l) l.innerText = `${syncPayload.bgmVolume}%`;
+                }
+                if (typeof syncPayload.awardVolume === 'number') {
+                    const s = document.getElementById('ctrl-award-vol-slider');
+                    const l = document.getElementById('ctrl-award-vol-label');
+                    if (s) s.value = String(syncPayload.awardVolume);
+                    if (l) l.innerText = `${syncPayload.awardVolume}%`;
+                }
+                const prog = document.getElementById('ctrl-live-progress');
+                if (prog) {
+                    if (syncPayload.screenPhase === 'gameplay' && syncPayload.totalQuestions > 0) {
+                        prog.innerText = `進行中：第 ${syncPayload.questionNumber}/${syncPayload.totalQuestions} 題`;
+                    } else if (syncPayload.screenPhase === 'result') {
+                        prog.innerText = '已進入頒獎畫面';
+                    } else {
+                        prog.innerText = '題庫與賽制設定中';
+                    }
+                }
+            }
+
+            const pauseBtn = document.getElementById('ctrl-btn-pause');
+            if (pauseBtn) {
+                pauseBtn.innerText = ctrlIsPaused ? '▶️ 解除暫停' : '⏸️ 暫停';
+            }
+
+            const catContainer = document.getElementById('ctrl-category-cards');
+            const categories = getAllCategoryLabels(ctrlCatalog);
+            catContainer.innerHTML = '';
+            categories.forEach(cat => {
+                const active = ctrlSelectedCategories.includes(cat.name);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `p-2.5 rounded-xl border-2 text-left font-black text-xs ${
+                    active ? 'bg-blue-600 border-blue-900 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'
+                }`;
+                btn.innerText = `${active ? '✓ ' : '🏷️ '}${cat.name} (${cat.bankCount})`;
+                btn.onclick = () => {
+                    hostConn?.send({ type: 'CTRL_TOGGLE_CATEGORY', category: cat.name });
+                };
+                catContainer.appendChild(btn);
+            });
+
+            const bankContainer = document.getElementById('ctrl-bank-cards');
+            const summaryEl = document.getElementById('ctrl-selected-summary');
+            if (summaryEl) {
+                summaryEl.innerText = `已選 ${ctrlSelectedBanks.length} / ${MAX_BANK_SLOTS} 個題庫`;
+            }
+            bankContainer.innerHTML = '';
+            if (ctrlSelectedCategories.length === 0) {
+                bankContainer.innerHTML = '<div class="col-span-full text-center text-xs font-bold text-slate-500 py-4 bg-slate-50 rounded-xl border border-dashed border-slate-300">請先點選上方分類標籤卡片</div>';
+            } else {
+                const matched = getMatchedBanksBySelectedCategories(ctrlCatalog, ctrlSelectedCategories);
+                matched.forEach(item => {
+                    const active = ctrlSelectedBanks.includes(item.tag);
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `p-2.5 rounded-xl border-2 text-left font-black text-xs ${
+                        active ? 'bg-teal-600 border-teal-900 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'
+                    }`;
+                    btn.innerText = `${active ? '✓ ' : '📘 '}${item.tag} (${item.count ?? 0}題)`;
+                    btn.onclick = () => {
+                        hostConn?.send({ type: 'CTRL_TOGGLE_BANK', bankTag: item.tag });
+                    };
+                    bankContainer.appendChild(btn);
+                });
+            }
+
+            const countContainer = document.getElementById('ctrl-count-cards');
+            countContainer.innerHTML = '';
+            QUESTION_COUNT_OPTIONS.forEach(cnt => {
+                const active = ctrlQuestionCount === cnt;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `py-2 rounded-xl border-2 font-black text-xs ${
+                    active ? 'bg-blue-600 border-blue-900 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'
+                }`;
+                btn.innerText = `${cnt}題`;
+                btn.onclick = () => {
+                    hostConn?.send({ type: 'CTRL_SET_QUESTION_COUNT', count: cnt });
+                };
+                countContainer.appendChild(btn);
+            });
+
+            const modeContainer = document.getElementById('ctrl-mode-cards');
+            modeContainer.innerHTML = '';
+            GAME_MODE_OPTIONS.forEach(opt => {
+                const active = ctrlGameMode === opt.value;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `p-2.5 rounded-xl border-2 text-left font-black text-xs ${
+                    active ? 'bg-teal-600 border-teal-900 text-white' : 'bg-slate-50 border-slate-200 text-slate-800'
+                }`;
+                btn.innerText = opt.title;
+                btn.onclick = () => {
+                    hostConn?.send({ type: 'CTRL_SET_GAME_MODE', mode: opt.value });
+                };
+                modeContainer.appendChild(btn);
+            });
+        }
+
+        function ctrlClearCategories() {
+            hostConn?.send({ type: 'CTRL_CLEAR_CATEGORIES' });
+        }
+
+        function ctrlClearBanks() {
+            hostConn?.send({ type: 'CTRL_CLEAR_BANKS' });
+        }
+
+        function ctrlRefreshCatalog() {
+            hostConn?.send({ type: 'CTRL_REFRESH_CATALOG' });
+        }
+
+        function ctrlSendStartGame() {
+            hostConn?.send({ type: 'CTRL_START_GAME' });
+        }
+
+        function ctrlTogglePause() {
+            hostConn?.send({ type: 'CTRL_TOGGLE_PAUSE' });
+        }
+
+        function ctrlTriggerApplause() {
+            hostConn?.send({ type: 'CTRL_APPLAUSE' });
+        }
+
+        function ctrlSetBgmVolume(val) {
+            const pct = Math.max(0, Math.min(100, Math.round(Number(val) || 0)));
+            const lbl = document.getElementById('ctrl-bgm-vol-label');
+            if (lbl) lbl.innerText = `${pct}%`;
+            hostConn?.send({ type: 'CTRL_SET_BGM_VOLUME', volume: pct });
+        }
+
+        function ctrlTriggerAwardCelebration() {
+            hostConn?.send({ type: 'CTRL_TRIGGER_AWARD' });
+        }
+
+        function ctrlSetAwardVolume(val) {
+            const pct = Math.max(0, Math.min(100, Math.round(Number(val) || 0)));
+            const lbl = document.getElementById('ctrl-award-vol-label');
+            if (lbl) lbl.innerText = `${pct}%`;
+            hostConn?.send({ type: 'CTRL_SET_AWARD_VOLUME', volume: pct });
+        }
+
+        function ctrlRestartNewGame() {
+            hostConn?.send({ type: 'CTRL_RESTART_GAME' });
+        }
+
+        function initMobileController(hostId) {
+            peer = new Peer();
+            peer.on('open', (id) => {
+                myPlayerId = 'm_' + id;
+                hostConn = peer.connect(hostId);
+                hostConn.on('open', () => {
+                    document.getElementById('player-mobile-name').innerText = '已連線至全能大百科大螢幕';
+                });
+                hostConn.on('data', (data) => {
+                    if (data.type === 'CONTROLLER_ACCEPTED') {
+                        isMobileControllerMode = true;
+                        document.getElementById('mobile-header-title').innerText = '全能大百科控制器';
+                        document.getElementById('player-mobile-name').innerText = `唯一控制器已啟用（${CONTROLLER_NICKNAME}）`;
+                        document.getElementById('mobile-join-form').classList.add('hidden');
+                        document.getElementById('mobile-answers-grid').classList.add('hidden');
+                        document.getElementById('mobile-answers-grid').classList.remove('grid');
+                        document.getElementById('mobile-final-result').classList.add('hidden');
+                        document.getElementById('mobile-final-result').classList.remove('flex');
+                        document.getElementById('mobile-controller-panel').classList.remove('hidden');
+                        document.getElementById('mobile-controller-panel').classList.add('flex');
+                        document.getElementById('mobile-status-text').innerText = '已取得唯一控制權，可同步控制大螢幕';
+                        hostConn.send({ type: 'CTRL_REQUEST_SYNC' });
+                    } else if (data.type === 'CONTROLLER_REJECTED') {
+                        alert(data.reason || '已有控制器連線中');
+                    } else if (data.type === 'CONTROLLER_SYNC_SETUP') {
+                        if (isMobileControllerMode) {
+                            renderControllerUI(data);
+                        }
+                    } else if (data.type === 'SYNC_PAUSE_STATE') {
+                        if (isMobileControllerMode) {
+                            ctrlIsPaused = Boolean(data.paused);
+                            renderControllerUI();
+                        }
+                    } else if (data.type === 'SYNC_BGM_VOLUME') {
+                        if (isMobileControllerMode) {
+                            const pct = Number(data.volume) || 0;
+                            const s = document.getElementById('ctrl-bgm-vol-slider');
+                            const l = document.getElementById('ctrl-bgm-vol-label');
+                            if (s) s.value = String(pct);
+                            if (l) l.innerText = `${pct}%`;
+                        }
+                    } else if (data.type === 'SYNC_AWARD_VOLUME') {
+                        if (isMobileControllerMode) {
+                            const pct = Number(data.volume) || 0;
+                            const s = document.getElementById('ctrl-award-vol-slider');
+                            const l = document.getElementById('ctrl-award-vol-label');
+                            if (s) s.value = String(pct);
+                            if (l) l.innerText = `${pct}%`;
+                        }
+                    } else if (data.type === 'RESET_TO_LOBBY') {
+                        if (!isMobileControllerMode) {
+                            hasSubmittedCurrentAnswer = false;
+                            document.getElementById('mobile-final-result').classList.add('hidden');
+                            document.getElementById('mobile-final-result').classList.remove('flex');
+                            document.getElementById('mobile-question-banner').classList.add('hidden');
+                            document.getElementById('mobile-team-badge').classList.add('hidden');
+                            document.getElementById('mobile-answers-grid').classList.add('hidden');
+                            document.getElementById('mobile-answers-grid').classList.remove('grid');
+                            document.getElementById('mobile-join-form').classList.remove('hidden');
+                            document.getElementById('mobile-status-text').classList.remove('hidden');
+                            document.getElementById('mobile-status-text').innerText = '已重開新局，請重新輸入暱稱參賽';
+                        } else {
+                            renderControllerUI({ screenPhase: 'lobby', isPaused: false });
+                        }
+                    } else if (isMobileControllerMode) {
+                        return;
+                    } else if (data.type === 'GAME_START') {
+                        document.getElementById('mobile-status-text').innerText = `遊戲開始！題庫：${data.tagsLabel}`;
+                        if (data.team) {
+                            const badge = document.getElementById('mobile-team-badge');
+                            badge.classList.remove('hidden');
+                            badge.innerText = data.team === 'red' ? '🔴 紅旗隊' : '⚪ 白旗隊';
+                            badge.className = data.team === 'red'
+                                ? 'text-sm font-black px-3 py-1 rounded-full w-max mx-auto border-2 bg-rose-50 text-rose-800 border-rose-400'
+                                : 'text-sm font-black px-3 py-1 rounded-full w-max mx-auto border-2 bg-blue-50 text-blue-800 border-blue-400';
+                        }
+                        resetMobileAnsBtns();
+                    } else if (data.type === 'NEXT_QUESTION') {
+                        const banner = document.getElementById('mobile-question-banner');
+                        banner.innerText = `第 ${data.questionNumber} 題`;
+                        banner.classList.remove('hidden');
+                        document.getElementById('mobile-status-text').innerText = '請點選答案（A / B / C / D）';
+                        resetMobileAnsBtns();
+                    } else if (data.type === 'FINAL_RESULT') {
+                        showMobileResult(data);
+                    }
+                });
+            });
+
+            document.getElementById('btn-mobile-join').addEventListener('click', () => {
+                const name = document.getElementById('mobile-name-input').value.trim();
+                if (!name) return alert('請輸入暱稱！');
+                if (hostConn && hostConn.open) {
+                    hostConn.send({ type: 'JOIN', name: name, playerId: myPlayerId });
+                    if (name === CONTROLLER_NICKNAME) {
+                        document.getElementById('player-mobile-name').innerText = `正在驗證控制器（${name}）...`;
+                        return;
+                    }
+                    document.getElementById('player-mobile-name').innerText = `參賽選手：${name}`;
+                    document.getElementById('mobile-join-form').classList.add('hidden');
+                    document.getElementById('mobile-answers-grid').classList.remove('hidden');
+                    document.getElementById('mobile-answers-grid').classList.add('grid');
+                    document.getElementById('mobile-status-text').innerText = '已報到，等待主持人開賽...';
+                }
+            });
+        }
+
+        function mobileSubmitAnswer(idx) {
+            if (isMobileControllerMode || hasSubmittedCurrentAnswer) return;
+            if (hostConn && hostConn.open) {
+                hasSubmittedCurrentAnswer = true;
+                hostConn.send({ type: 'SUBMIT_ANSWER', playerId: myPlayerId, choice: idx });
+                document.getElementById('mobile-status-text').innerText = '✓ 答案已送出！';
+                for (let i = 0; i < 4; i++) {
+                    const btn = document.getElementById(`mobile-btn-${i}`);
+                    btn.disabled = true;
+                    if (i !== idx) btn.classList.add('opacity-25');
+                }
+            }
+        }
+
+        function resetMobileAnsBtns() {
+            hasSubmittedCurrentAnswer = false;
+            for (let i = 0; i < 4; i++) {
+                const btn = document.getElementById(`mobile-btn-${i}`);
+                if (btn) {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-25');
+                }
+            }
+        }
+
+        function showMobileResult(data) {
+            document.getElementById('mobile-answers-grid').classList.add('hidden');
+            document.getElementById('mobile-question-banner').classList.add('hidden');
+            document.getElementById('mobile-status-text').classList.add('hidden');
+            const box = document.getElementById('mobile-final-result');
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+
+            if (data.mode === 'team') {
+                document.getElementById('mobile-result-icon').innerText = data.isWinner ? '🏆' : '👏';
+                document.getElementById('mobile-result-body').innerHTML = `
+                    <div>${escapeHtml(data.winnerTitle)}</div>
+                    <div>團體總分：${data.winnerScore} 分</div>
+                    <div class="text-teal-700">您的得分：${data.userScore} 分</div>
+                `;
+            } else {
+                document.getElementById('mobile-result-icon').innerText = data.rank <= 3 ? '🥇' : '🏅';
+                document.getElementById('mobile-result-body').innerHTML = `
+                    <div class="text-4xl text-blue-900">第 ${data.rank} 名</div>
+                    <div class="text-sm text-slate-500">共 ${data.totalPlayers} 人</div>
+                    <div class="text-teal-700 pt-1">總得分：${data.score} 分</div>
+                `;
+            }
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
         }
 
         function escapeHtml(str) {
@@ -684,8 +2237,6 @@
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
         }
-
-        initQrCode();
     </script>
 </body>
 </html>
