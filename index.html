@@ -45,6 +45,10 @@
         .choice-card:hover {
             transform: translateY(-2px);
         }
+        .overlay-banner-box {
+            background-color: rgba(255, 255, 255, 0.425);
+            transform: scale(1.5);
+        }
     </style>
 </head>
 <body class="min-h-screen w-screen flex flex-col justify-between overflow-x-hidden">
@@ -54,20 +58,20 @@
     <canvas id="awardFireworksCanvas" class="hidden fixed inset-0 w-screen h-screen z-[60] pointer-events-none"></canvas>
 
     <!-- 大螢幕答題中半透明 overlay：暫停 / 鼓掌第一名 -->
-    <div id="host-pause-overlay" class="hidden fixed inset-0 z-40 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center pointer-events-none p-6">
-        <div class="bg-white/85 border-4 border-amber-400 rounded-3xl px-10 py-8 text-center shadow-2xl max-w-xl">
-            <div class="text-5xl mb-2">⏸️</div>
-            <div class="text-3xl md:text-5xl font-black text-slate-900">遊戲已暫停</div>
-            <div class="text-base md:text-lg font-bold text-slate-700 mt-2">目前仍可作答，等待控制器解除暫停</div>
+    <div id="host-pause-overlay" class="hidden fixed inset-0 z-40 bg-slate-900/25 flex items-center justify-center pointer-events-none p-6">
+        <div class="overlay-banner-box border-4 border-amber-400 rounded-3xl px-12 py-10 text-center shadow-2xl max-w-2xl">
+            <div class="text-6xl mb-2">⏸️</div>
+            <div class="text-4xl md:text-6xl font-black text-slate-900">遊戲已暫停</div>
+            <div class="text-base md:text-xl font-bold text-slate-800 mt-2">參賽者可持續作答，大螢幕已暫停</div>
         </div>
     </div>
 
-    <div id="host-applause-overlay" class="hidden fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center pointer-events-none p-6">
-        <div class="bg-white/85 border-4 border-teal-400 rounded-3xl px-10 py-8 text-center shadow-2xl max-w-2xl">
-            <div class="text-5xl mb-2">👏🎉</div>
-            <div class="text-lg md:text-xl font-black text-teal-800 tracking-wider">目前第一名</div>
-            <div id="host-applause-leader-name" class="text-3xl md:text-5xl font-black text-slate-900 mt-1 break-all">---</div>
-            <div id="host-applause-leader-score" class="text-xl md:text-2xl font-black text-amber-700 mt-2">0 分</div>
+    <div id="host-applause-overlay" class="hidden fixed inset-0 z-40 bg-slate-900/20 flex items-center justify-center pointer-events-none p-6">
+        <div class="overlay-banner-box border-4 border-teal-400 rounded-3xl px-12 py-10 text-center shadow-2xl max-w-2xl">
+            <div class="text-6xl mb-2">👏🎉</div>
+            <div class="text-xl md:text-2xl font-black text-teal-900 tracking-wider">目前第一名</div>
+            <div id="host-applause-leader-name" class="text-4xl md:text-6xl font-black text-slate-900 mt-1 break-all">---</div>
+            <div id="host-applause-leader-score" class="text-2xl md:text-3xl font-black text-amber-800 mt-2">0 分</div>
         </div>
     </div>
 
@@ -358,7 +362,6 @@
 
             <!-- 全能大百科控制器畫面（唯一控制器） -->
             <div id="mobile-controller-panel" class="hidden flex-col gap-3 my-2 flex-grow">
-                <!-- 控制器 1：題庫與賽制選擇（同步大螢幕） -->
                 <div id="ctrl-section-setup" class="bg-white rounded-3xl border-2 border-blue-300 p-4 space-y-4 shadow-md">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
                         <div class="font-black text-blue-900 text-lg">🎮 題庫與賽制控制</div>
@@ -406,7 +409,6 @@
                     </button>
                 </div>
 
-                <!-- 控制器 2：答題過程控制（暫停 / 鼓掌 / 調整音量） -->
                 <div id="ctrl-section-gameplay" class="bg-white rounded-3xl border-2 border-teal-300 p-4 space-y-3 shadow-md">
                     <div class="flex items-center justify-between border-b border-slate-200 pb-2">
                         <span class="font-black text-teal-900 text-base">🎯 答題過程控制</span>
@@ -432,7 +434,6 @@
                     </div>
                 </div>
 
-                <!-- 控制器 3：頒獎畫面控制（煙火與音效 / 調整音量 / 重開新局） -->
                 <div id="ctrl-section-award" class="bg-white rounded-3xl border-2 border-amber-400 p-4 space-y-3 shadow-md">
                     <div class="flex items-center justify-between border-b border-slate-200 pb-2">
                         <span class="font-black text-amber-900 text-base">🏆 頒獎畫面控制</span>
@@ -528,6 +529,11 @@
         let answerSequenceCounter = 0;
 
         let isGamePausedByController = false;
+        let countdownStartAt = 0;
+        let countdownDurationMs = 5000;
+        let pausedRemainingMs = 5000;
+        let pendingQuestionAdvanceTimeout = null;
+        let pendingAiTimeouts = [];
         let applauseTimeoutId = null;
         let hostScreenPhase = 'lobby'; // lobby | selection | gameplay | result
 
@@ -961,8 +967,63 @@
             return Array.isArray(data.questions) ? data.questions : [];
         }
 
+        function clearPendingAiTimeouts() {
+            pendingAiTimeouts.forEach(id => clearTimeout(id));
+            pendingAiTimeouts = [];
+        }
+
+        function runCountdownTickLoop() {
+            clearQuestionTimer();
+            timerInterval = setInterval(() => {
+                if (isGamePausedByController) return;
+                const elapsed = Date.now() - countdownStartAt;
+                const remain = Math.max(0, countdownDurationMs - elapsed);
+                const sec = Math.ceil(remain / 1000);
+                document.getElementById('timer-text').innerText = `⏱️ 倒數 ${sec}s`;
+                document.getElementById('timer-bar').style.width = `${(remain / countdownDurationMs) * 100}%`;
+
+                if (remain <= 0) {
+                    clearQuestionTimer();
+                    evaluateQuestion();
+                }
+            }, 100);
+        }
+
         function setHostPauseState(paused) {
-            isGamePausedByController = Boolean(paused);
+            const nextPaused = Boolean(paused);
+            if (nextPaused === isGamePausedByController) return;
+
+            if (nextPaused) {
+                isGamePausedByController = true;
+                clearPendingAiTimeouts();
+                if (timerStarted && timerInterval) {
+                    clearQuestionTimer();
+                    pausedRemainingMs = Math.max(0, countdownDurationMs - (Date.now() - countdownStartAt));
+                }
+                if (hostScreenPhase === 'gameplay') {
+                    document.getElementById('round-status-hint').innerText = '⏸️ 大螢幕已暫停（參賽者仍可作答）';
+                }
+            } else {
+                isGamePausedByController = false;
+                if (hostScreenPhase === 'gameplay' && !isTransitioning) {
+                    if (timerStarted) {
+                        countdownDurationMs = pausedRemainingMs > 0 ? pausedRemainingMs : 100;
+                        countdownStartAt = Date.now();
+                        document.getElementById('round-status-hint').innerText = '已收到首答，5 秒倒數中！';
+                        runCountdownTickLoop();
+                    } else {
+                        document.getElementById('round-status-hint').innerText = '等待第一個答案送出...';
+                        if (quizDatabase[currentQuestionIndex]) {
+                            scheduleAiAnswers(quizDatabase[currentQuestionIndex]);
+                        }
+                    }
+                    if (players.length > 0 && players.every(x => x.answered)) {
+                        clearQuestionTimer();
+                        evaluateQuestion();
+                    }
+                }
+            }
+
             const overlay = document.getElementById('host-pause-overlay');
             if (overlay) {
                 overlay.classList.toggle('hidden', !isGamePausedByController);
@@ -1065,7 +1126,8 @@
                     }
                 });
 
-                setHostPauseState(false);
+                isGamePausedByController = false;
+                document.getElementById('host-pause-overlay').classList.add('hidden');
                 startBgmAudio();
 
                 hostScreenPhase = 'gameplay';
@@ -1101,6 +1163,11 @@
 
         function startQuestionFlow(index) {
             clearQuestionTimer();
+            clearPendingAiTimeouts();
+            if (pendingQuestionAdvanceTimeout) {
+                clearTimeout(pendingQuestionAdvanceTimeout);
+                pendingQuestionAdvanceTimeout = null;
+            }
             isTransitioning = true;
             timerStarted = false;
 
@@ -1108,7 +1175,8 @@
             document.getElementById('view-question-splash').classList.remove('hidden');
             broadcastSetupStateToController();
 
-            setTimeout(() => {
+            pendingQuestionAdvanceTimeout = setTimeout(() => {
+                pendingQuestionAdvanceTimeout = null;
                 document.getElementById('view-question-splash').classList.add('hidden');
                 loadQuestion(index);
             }, 900);
@@ -1118,6 +1186,8 @@
             isTransitioning = false;
             timerStarted = false;
             maxTime = 5;
+            countdownDurationMs = maxTime * 1000;
+            pausedRemainingMs = countdownDurationMs;
             answerSequenceCounter = 0;
 
             const rawQ = quizDatabase[index];
@@ -1144,12 +1214,16 @@
             document.getElementById('question-text').innerText = quizDatabase[index].question;
             document.getElementById('timer-text').innerText = `⏱️ 倒數 ${maxTime}s`;
             document.getElementById('timer-bar').style.width = '100%';
-            document.getElementById('round-status-hint').innerText = '等待第一個答案送出...';
+            document.getElementById('round-status-hint').innerText = isGamePausedByController
+                ? '⏸️ 大螢幕已暫停（參賽者仍可作答）'
+                : '等待第一個答案送出...';
 
             renderOptions(quizDatabase[index].options);
             renderPlayersDashboard();
             broadcastSetupStateToController();
-            scheduleAiAnswers(quizDatabase[index]);
+            if (!isGamePausedByController) {
+                scheduleAiAnswers(quizDatabase[index]);
+            }
         }
 
         function renderOptions(options) {
@@ -1177,14 +1251,16 @@
         }
 
         function scheduleAiAnswers(qData) {
+            clearPendingAiTimeouts();
             players.filter(p => p.isAI).forEach(ai => {
                 const delay = 1200 + Math.floor(Math.random() * 3200);
-                setTimeout(() => {
-                    if (isTransitioning || ai.answered) return;
+                const timeoutId = setTimeout(() => {
+                    if (isGamePausedByController || isTransitioning || ai.answered) return;
                     const isRight = Math.random() < (ai.aiAcc || 0.7);
                     const choice = isRight ? qData.answer : [0, 1, 2, 3].filter(x => x !== qData.answer)[Math.floor(Math.random() * 3)];
                     handleAnswerSubmission(ai.id, choice);
                 }, delay);
+                pendingAiTimeouts.push(timeoutId);
             });
         }
 
@@ -1202,7 +1278,7 @@
 
             renderPlayersDashboard();
 
-            if (players.every(x => x.answered)) {
+            if (!isGamePausedByController && players.every(x => x.answered)) {
                 clearQuestionTimer();
                 evaluateQuestion();
             }
@@ -1210,22 +1286,15 @@
 
         function startFirstAnswerCountdown() {
             timerStarted = true;
+            countdownDurationMs = maxTime * 1000;
+            pausedRemainingMs = countdownDurationMs;
+            countdownStartAt = Date.now();
+            if (isGamePausedByController) {
+                document.getElementById('round-status-hint').innerText = '⏸️ 大螢幕已暫停（參賽者仍可作答）';
+                return;
+            }
             document.getElementById('round-status-hint').innerText = '已收到首答，5 秒倒數中！';
-            const startAt = Date.now();
-            const durationMs = maxTime * 1000;
-
-            timerInterval = setInterval(() => {
-                const elapsed = Date.now() - startAt;
-                const remain = Math.max(0, durationMs - elapsed);
-                const sec = Math.ceil(remain / 1000);
-                document.getElementById('timer-text').innerText = `⏱️ 倒數 ${sec}s`;
-                document.getElementById('timer-bar').style.width = `${(remain / durationMs) * 100}%`;
-
-                if (remain <= 0) {
-                    clearQuestionTimer();
-                    evaluateQuestion();
-                }
-            }, 100);
+            runCountdownTickLoop();
         }
 
         function clearQuestionTimer() {
@@ -1243,6 +1312,7 @@
         function evaluateQuestion() {
             if (isTransitioning) return;
             isTransitioning = true;
+            clearPendingAiTimeouts();
 
             const qData = quizDatabase[currentQuestionIndex];
             const correctIdx = qData.answer;
@@ -1282,7 +1352,8 @@
 
             renderPlayersDashboard();
 
-            setTimeout(() => {
+            pendingQuestionAdvanceTimeout = setTimeout(() => {
+                pendingQuestionAdvanceTimeout = null;
                 currentQuestionIndex++;
                 if (currentQuestionIndex >= quizDatabase.length) {
                     showFinalAwardScreen();
@@ -1325,7 +1396,8 @@
         }
 
         function showFinalAwardScreen() {
-            setHostPauseState(false);
+            isGamePausedByController = false;
+            document.getElementById('host-pause-overlay').classList.add('hidden');
             stopBgmAudio();
             hostScreenPhase = 'result';
             document.getElementById('view-game').classList.add('hidden');
@@ -1442,40 +1514,53 @@
 
         function resetHostToLobbyForNewGame() {
             clearQuestionTimer();
+            clearPendingAiTimeouts();
+            if (pendingQuestionAdvanceTimeout) {
+                clearTimeout(pendingQuestionAdvanceTimeout);
+                pendingQuestionAdvanceTimeout = null;
+            }
             if (applauseTimeoutId) {
                 clearTimeout(applauseTimeoutId);
                 applauseTimeoutId = null;
             }
             AwardCelebration.stop();
             stopBgmAudio();
-            setHostPauseState(false);
+            isGamePausedByController = false;
+            document.getElementById('host-pause-overlay').classList.add('hidden');
+            document.getElementById('host-applause-overlay').classList.add('hidden');
 
             isTransitioning = false;
             timerStarted = false;
+            countdownDurationMs = 5000;
+            pausedRemainingMs = 5000;
+            answerSequenceCounter = 0;
             currentQuestionIndex = 0;
             quizDatabase = [];
+            selectedCategoryLabels = [];
+            selectedBankTags = [];
+            gameMode = 'solo';
+            questionCountTarget = 10;
             hostScreenPhase = 'lobby';
 
             players.forEach(p => {
-                p.team = null;
-                p.score = 0;
-                p.streak = 0;
-                p.answered = false;
-                p.choice = null;
-                p.answerOrder = 0;
                 if (p.conn && p.conn !== activeControllerConn) {
                     p.conn.send({ type: 'RESET_TO_LOBBY' });
                 }
             });
+            players = [];
 
-            document.getElementById('host-applause-overlay').classList.add('hidden');
             document.getElementById('view-result').classList.add('hidden');
             document.getElementById('view-game').classList.add('hidden');
             document.getElementById('view-game').classList.remove('grid');
+            document.getElementById('view-question-splash').classList.add('hidden');
             document.getElementById('view-selection').classList.add('hidden');
             document.getElementById('main-header').classList.remove('hidden');
             document.getElementById('view-lobby').classList.remove('hidden');
 
+            renderCategoryCards();
+            renderBankCards();
+            renderQuestionCountCards();
+            renderGameModeCards();
             renderLobbyPlayers();
             renderPlayersDashboard();
             broadcastSetupStateToController();
@@ -1895,7 +1980,6 @@
             });
         }
 
-        // 手機控制器同步狀態
         let ctrlCatalog = [];
         let ctrlSelectedCategories = [];
         let ctrlSelectedBanks = [];
